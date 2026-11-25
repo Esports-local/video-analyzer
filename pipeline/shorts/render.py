@@ -1,8 +1,8 @@
 """숏폼 렌더: 원본 영상의 구간들을 세로(9:16) 영상 하나로 만든다 (ffmpeg 한 번).
 
-화면 (720x1280, 검은 배경, 11-23 참고 쇼츠 구성):
+화면 (1080x1920, 검은 배경, 11-23 참고 쇼츠 구성. 11-25 720x1280 → 1080x1920, 화질):
 - 위: 제목 1~2줄 (title_lines. 두 줄이면 첫 줄 흰색 = 경기 정보, 둘째 줄 노란색 = 숏폼 제목)
-- 가운데: 1920x1080 중계 화면 가운데 1180x1080 을 잘라 720x658 로 (점수판·KDA 표가 보이게), y=320
+- 가운데: 1920x1080 중계 화면 가운데 1180x1080 을 잘라 1080x988 로 (점수판·KDA 표가 보이게, 거의 줄이지 않음), y=480
 - 게임 화면 아래쪽에 설명 자막 (captions: 원본 영상 기준 [start_sec, end_sec] 동안 1~2줄)
 글자는 나눔스퀘어 Bold + 검은 테두리. 구간이 여러 개면 순서대로 이어 붙이고, 자막 시각은 이어 붙인 영상 기준으로 옮긴다.
 BGM(bgm.pick 으로 고른 곡)이 있으면 반복해 깔고, 해설(중계 소리)이 나오면 자동으로 줄인다 (sidechaincompress), 끝 1초는 줄여 끝냄.
@@ -19,16 +19,17 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-W, H = 720, 1280
+W, H = 1080, 1920
 CROP = (370, 0, 1180, 1080)        # x, y, w, h (1920x1080 기준): 가운데, 원본 높이 전체
-GAME_W, GAME_H, GAME_Y = 720, 658, 320
+GAME_W, GAME_H, GAME_Y = 1080, 988, 480
 FONT = "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf"
-TITLE_STYLE = [(54, "white", 120), (58, "0xFFD400", 196)]   # (글자 크기, 색, y) 줄마다. 한 줄이면 둘째 것
-CAPTION_STYLE = [(46, "white", 800), (46, "white", 860)]
+TITLE_STYLE = [(81, "white", 180), (87, "0xFFD400", 294)]   # (글자 크기, 색, y) 줄마다. 한 줄이면 둘째 것
+CAPTION_STYLE = [(69, "white", 1200), (69, "white", 1290)]
+BORDER_W = 6             # 글자 검은 테두리 두께
 BGM_VOLUME = 0.25        # 해설이 없을 때 BGM 크기 (원음 대비)
 
 
-def render(video: Path, out_path: Path, segments: list[dict], crf: int = 23, preset: str = "veryfast",
+def render(video: Path, out_path: Path, segments: list[dict], crf: int = 18, preset: str = "medium",
            title_lines: list[str] | None = None, captions: list[dict] | None = None, bgm: dict | None = None) -> dict:
     """구간들을 세로 숏폼 mp4 하나로 렌더한다.
 
@@ -137,7 +138,7 @@ def _ffmpeg_cmd(video: Path, segs: list[tuple[float, float]], out: Path, crf: in
     for t in texts or []:
         enable = f":enable='{t['enable']}'" if t["enable"] else ""
         graph += (f",drawtext=fontfile={FONT}:textfile='{t['file']}':fontsize={t['size']}:fontcolor={t['color']}"
-                  f":borderw=4:bordercolor=black:x=(w-text_w)/2:y={t['y']}{enable}")
+                  f":borderw={BORDER_W}:bordercolor=black:x=(w-text_w)/2:y={t['y']}{enable}")
     graph += ",format=yuv420p[vout]"
     audio = "[ca]"
     if bgm_file:

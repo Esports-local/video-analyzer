@@ -104,7 +104,9 @@ class RenderLayoutTest(unittest.TestCase):
             cmd = _ffmpeg_cmd(Path("v.mp4"), segs, Path("o.mp4"), 23, "veryfast", texts)
             graph = cmd[cmd.index("-filter_complex") + 1]
         self.assertIn("crop=1180:1080:370:0", graph)
-        self.assertIn("overlay=0:320", graph)
+        self.assertIn("scale=1080:988", graph)
+        self.assertIn("s=1080x1920", graph)
+        self.assertIn("overlay=0:480", graph)
         self.assertEqual(graph.count("drawtext"), 4)
         self.assertIn("enable='between(t,4.0,8.0)'", graph)
 
