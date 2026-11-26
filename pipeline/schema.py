@@ -176,7 +176,8 @@ class TimelineEvent(TimeSpan):
     value_before: int
     value_after: int
     game_time: str | None = None  # 새 값이 읽힌 시점의 경기 시계 (mm:ss)
-    players: dict[str, list[str]] = {}  # {"killer": [...], "victims": [...], "assists": [...]} KDA 변화로 찾은 것만
+    players: dict[str, list[str]] = {}  # {"killer": [...], "victims": [...], "assists": [...]} killer 는 op.gg, victims 는 킬 피드나 KDA, assists 는 KDA
+    victim_source: Literal["killfeed", "kda"] | None = None  # 킬: victims 를 어디서 찾았나 (없으면 None)
     line_ids: list[int] = []      # 앞뒤 대사 (asr)
     evidence: list[str] = []      # 근거 ("team_kills/red 2→3 @386.0", "opgg kill 15:10")
     source: Literal["opgg", "ocr"] = "ocr"

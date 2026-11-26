@@ -38,6 +38,7 @@
   {"tag": "dragon_icons", "slot": "blue", "kind": "icons", "ocr_roi": [760, 70, 918, 96], "measure": "fill", "why": "경기 시간 왼쪽 블루 용 아이콘"},
   {"tag": "dragon_icons", "slot": "red", "kind": "icons", "ocr_roi": [995, 70, 1155, 96], "measure": "fill", "why": "경기 시간 오른쪽 레드 용 아이콘"}
  ],
+ "killfeed": {"note": "킬 피드 (미니맵 위 오른쪽 정렬 줄: 도움 → 킬한 챔피언 ⚔ 죽은 챔피언, 띠 색 = 킬한 진영). x·y·w·h = 찾을 영역, right = 줄 오른쪽 끝, pitch = 줄 간격, band_h = 띠 높이, icon = 챔피언 칸 크기, victim_dx·killer_dx = 오른쪽 끝에서 칸 왼쪽까지. pipeline/game/killfeed.py", "x": 1380, "y": 300, "w": 380, "h": 530, "right": 1731, "pitch": 67, "band_h": 63, "icon": 43, "victim_dx": -50, "killer_dx": -134},
  "screens": {
   "sample_sec": 2.0,
   "default": "break",

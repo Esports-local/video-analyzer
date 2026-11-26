@@ -32,6 +32,9 @@ LLM 을 쓰지 않는다. 같은 입력이면 항상 같은 결과다.
 
 선수 (킬만): 이벤트 앞뒤 kda_window 초 안에 KDA 의 K 가 오른 같은 진영 선수 = killer,
 D 가 오른 상대 진영 선수 = victims, A 가 오른 같은 진영 선수 = assists. KDA 를 못 읽었으면 비워 둔다.
+op.gg 킬은 killer 가 op.gg 이고, 죽은 선수는 킬 피드(killfeed.py, 레이아웃에 killfeed 가 있을 때)로 다시 정한다.
+한타 중에는 화면이 양옆 선수 패널로 바뀌어 KDA 가 사라지므로 킬 피드가 없으면 대부분 비었다 (LCK 결승 26킬 중 18킬).
+킬 피드로 못 정한 킬은 KDA 결과를 그대로 둔다. 어디서 정했는지는 victim_source (killfeed · kda).
 """
 
 import json
@@ -78,6 +81,7 @@ DEFAULT_PARAMS = {
     "opgg_slack_sec": 60.0,    # 시계 구간 밖(리플레이·캠) op.gg 기록을 이만큼 떨어진 시계 구간까지 옮긴다
     "sync_search_sec": [-2.0, 8.0],  # op.gg 킬 시각 기준 화면 팀 킬 수 변화를 찾을 범위
     "sync_lag_ok": [-0.5, 4.0],      # 정상으로 보는 차이 (화면 - op.gg)
+    "use_killfeed": True,            # op.gg 킬의 죽은 선수를 킬 피드로 (레이아웃에 killfeed 가 있을 때, killfeed.py)
 }
 OPGG_OBJECTS = {"grubs": "grubs", "herald": "herald", "baron": "baron", "elder": "elder", "atakhan": "atakhan"}
 DRAKES = {"OCEAN": "water", "INFERNAL": "fire", "MOUNTAIN": "earth", "CLOUD": "air", "HEXTECH": "hextech",
@@ -92,7 +96,7 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     """roi_ocr(+asr) 결과로 work/timeline.json 을 만든다.
 
     Args:
-        video: 원본 영상 경로 (쓰지 않지만 단계 공통 시그니처).
+        video: 원본 영상 경로 (킬 피드를 볼 때만 op.gg 킬 시각 주변을 읽는다).
         work_dir: 회차 작업 디렉터리.
         params: DEFAULT_PARAMS 덮어쓰기.
 
@@ -108,6 +112,8 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     ref = load_opgg(work_dir) if p["use_opgg"] else None
     if ref:
         result = build_timeline_opgg(roi["runs"], lines, ref, p)
+        if p["use_killfeed"]:
+            result = with_killfeed(video, work_dir, result, roi.get("layout"))
     else:
         log.info("[timeline] op.gg 상세 기록이 없어 화면 숫자로 만듭니다")
         result = build_timeline(roi["runs"], lines, p, _subtypes(roi.get("layout")))
@@ -115,6 +121,50 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
              ", ".join(f"{t} {sum(e.type == t for e in result.events)}" for t in COUNTERS.values()), result.source,
              f", 영상 초로 못 옮긴 op.gg 기록 {result.unmapped}" if result.unmapped else "")
     return save_stage(work_dir, "timeline", result, p)
+
+
+def with_killfeed(video: Path, work_dir: Path, result: TimelineResult, layout: str | None) -> TimelineResult:
+    """op.gg 킬의 죽은 선수를 킬 피드로 다시 정한다. 레이아웃에 killfeed 가 없거나 header 가 없으면 그대로."""
+    from pipeline.game import killfeed
+    from pipeline.screen.layout import load as load_layout
+
+    cfg = load_layout(layout).get("killfeed") if layout else None
+    header_path = stage_path(work_dir, "header")
+    header = json.loads(header_path.read_text(encoding="utf-8")).get("result") if header_path.exists() else None
+    kills = [e for e in result.events if e.type == "kill" and e.source == "opgg"]
+    if not cfg or not header or header.get("error") or not kills:
+        return result
+    kp = killfeed.DEFAULT_PARAMS
+    try:
+        faces = killfeed.icons(header, work_dir / "work" / "killfeed_icons")
+        feed = killfeed.scan(video, [e.start_sec for e in kills], cfg, faces, kp)
+    except Exception as e:  # 킬 피드는 보조 근거다. 실패해도 KDA 결과로 끝낸다
+        log.warning("[timeline] 킬 피드를 읽지 못해 KDA 로만 정합니다: %s", e)
+        return result
+    found = apply_killfeed(result, feed, kp["before_sec"], kp["after_sec"])
+    log.info("[timeline] 킬 피드: 줄 %d개, op.gg 킬 %d개 중 %d개의 죽은 선수를 정함", len(feed), len(kills), found)
+    return result
+
+
+def apply_killfeed(result: TimelineResult, feed: list[dict], before: float, after: float) -> int:
+    """킬 피드 줄을 op.gg 킬에 붙여 victims 를 바꾼다 (제자리). 못 붙인 킬은 KDA 결과를 그대로 둔다. Returns: 붙인 수."""
+    from pipeline.game import killfeed
+
+    slot_of = {name: slot for slot, name in result.players.items()}  # 화면 이름 → 슬롯
+    kills = [{"id": e.id, "t": e.start_sec, "side": e.team, "killer": slot_of.get(e.players["killer"][0])}
+             for e in result.events if e.type == "kill" and e.source == "opgg" and e.players.get("killer")]
+    matched = killfeed.assign(kills, feed, before, after)
+    for e in result.events:
+        if e.type != "kill":
+            continue
+        row = matched.get(e.id)
+        if row:
+            e.players["victims"] = [result.players.get(row["victim"], row["victim"])]
+            e.victim_source = "killfeed"
+            e.evidence.append(f"killfeed {row['killer']}→{row['victim']} @{row['first']} ({row['score']})")
+        elif e.players.get("victims"):
+            e.victim_source = "kda"
+    return len(matched)
 
 
 def load_opgg(work_dir: Path) -> dict | None:
