@@ -113,6 +113,29 @@ class SegmentsResult(BaseModel):
     game: dict | None = None         # 경기 구간 {start_sec, end_sec, last_clock, header_length_sec, postgame?, checks?}
 
 
+# ---------------------------------------------------------------- characters (드라마 등장인물, pipeline/drama/characters.py)
+
+class CharacterFace(BaseModel):
+    """영상 안에서 같은 사람으로 묶인 얼굴 하나 (F1, F2 … 얼굴 수가 많은 순). 라벨은 영상마다 새로 붙는다."""
+
+    id: str                          # F1
+    count: int                       # 검출된 얼굴 수
+    scene_count: int                 # 나온 segment 수
+    segment_ids: list[int]
+    best_time_sec: float             # 대표 얼굴(검출 점수 가장 높은)이 나온 시각
+    best_bbox: tuple[float, float, float, float]  # 그 프레임에서의 위치 x1, y1, x2, y2 (0~1)
+    thumb_url: str | None = None     # 대표 얼굴 썸네일 (data:image/jpeg;base64, 파일 서버가 없어 결과에 넣음)
+    tmdb_person_id: int | None = None  # 맞춘 배우 (설정 cast 가 있고 score 가 min_match 이상일 때)
+    score: float | None = None       # 가장 닮은 배우 사진과의 코사인 유사도 (ArcFace, 같은 사람이면 보통 0.3~0.6)
+
+
+class CharactersResult(BaseModel):
+    sample_fps: float
+    detections: int                  # 거른 뒤 남은 얼굴 수 (군집에 못 든 것 포함)
+    faces: list[CharacterFace] = []
+    cast: dict[str, int] = {}        # 배우 사진 {given: 받은 수, embedded: 얼굴을 찾은 수}
+
+
 # ---------------------------------------------------------------- roi_ocr (중계 화면 고정 영역 OCR)
 
 class OcrRun(TimeSpan):

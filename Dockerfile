@@ -18,6 +18,15 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends fonts-nanum \
     && rm -rf /var/lib/apt/lists/*
 
+# InsightFace 얼굴 모델(buffalo_l, 비상업 연구용)을 이미지에 미리 받아 둔다 (characters 단계, 검출·인식만 남김)
+ENV INSIGHTFACE_ROOT=/opt/insightface
+RUN python -c "from insightface.app import FaceAnalysis; \
+FaceAnalysis(name='buffalo_l', root='/opt/insightface', allowed_modules=['detection', 'recognition'])" \
+    && rm -f /opt/insightface/models/*.zip \
+       /opt/insightface/models/buffalo_l/1k3d68.onnx \
+       /opt/insightface/models/buffalo_l/2d106det.onnx \
+       /opt/insightface/models/buffalo_l/genderage.onnx
+
 COPY . .
 
 EXPOSE 8001

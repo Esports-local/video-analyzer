@@ -19,6 +19,9 @@ ffmpeg-python==0.2.0
 # roi_ocr: RapidOCR (글자 인식만 사용)과 의존성
 rapidocr-onnxruntime==1.4.4
 onnxruntime==1.30.0
+# characters (드라마 등장인물): InsightFace buffalo_l (사전학습 모델은 비상업 연구용 라이선스). onnxruntime 은 위와 같이 씀
+insightface==2.1
+onnx==1.23.2
 opencv-python==4.13.0.92
 pyclipper==1.4.0
 PyYAML==6.0.3

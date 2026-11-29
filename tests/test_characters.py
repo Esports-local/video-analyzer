@@ -1,0 +1,106 @@
+"""characters 단계 (드라마 등장인물): 군집화 · 배우 맞추기 · 결과 모양. 모델·영상은 쓰지 않는다 (가짜 얼굴)."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import numpy as np
+
+from pipeline.drama import characters
+from pipeline.schema import Segment
+
+
+def unit(*v):
+    a = np.zeros(512, np.float32)
+    a[: len(v)] = v
+    return a / np.linalg.norm(a)
+
+
+A, B, C = unit(1, 0, 0), unit(0, 1, 0), unit(0, 0, 1)
+
+
+class ClusterTest(unittest.TestCase):
+    def test_groups_by_similarity_and_drops_small(self):
+        emb = np.stack([A, unit(1, 0.1, 0), unit(1, -0.1, 0), B, unit(0.1, 1, 0), unit(0, 1, 0.1), unit(0, 0.1, 1), C])
+        labels = characters.cluster(emb, np.ones(len(emb)), threshold=0.45, min_size=3)
+        self.assertEqual(labels[:3], [labels[0]] * 3)
+        self.assertEqual(labels[3:6], [labels[3]] * 3)
+        self.assertNotEqual(labels[0], labels[3])
+        self.assertEqual(labels[6:], [None, None])  # C 는 2개라 버림
+        self.assertEqual(characters.cluster(np.zeros((0, 512), np.float32), np.zeros(0), 0.45, 3), [])
+
+
+class MatchTest(unittest.TestCase):
+    def test_best_cast_over_threshold(self):
+        cast = np.stack([A, B])
+        self.assertEqual(characters.match(unit(1, 0.2, 0), [10, 20], cast, 0.3)[0], 10)
+        pid, score = characters.match(C, [10, 20], cast, 0.3)
+        self.assertEqual((pid, round(score, 3)), (None, 0.0))  # 닮은 배우가 없으면 붙이지 않고 점수만
+        self.assertEqual(characters.match(A, [], np.zeros((0, 512), np.float32), 0.3), (None, None))
+
+
+def face(emb, score=0.9, box=(100, 100, 200, 220)):
+    return SimpleNamespace(bbox=np.array(box, np.float32), det_score=score, normed_embedding=emb)
+
+
+class RunTest(unittest.TestCase):
+    def test_result_shape_with_cast(self):
+        segs = [Segment(id=1, start_sec=0.0, end_sec=3.0), Segment(id=2, start_sec=3.5, end_sec=10.0)]
+        # 프레임 i = i초. 3초는 전환 구간(1번 끝 3.0 ~ 2번 시작 3.5)이라 건너뜀
+        per_frame = {0: [face(A)], 1: [face(A)], 2: [face(A, 0.95)], 3: [face(B)], 4: [face(A), face(B)],
+                     5: [face(B), face(A, 0.5)],               # 검출 점수가 낮은 A 는 버림
+                     6: [face(B)], 7: [face(B, 0.9, (0, 0, 10, 10))]}  # 작은 얼굴은 버림
+        frames = [np.zeros((1080, 1920, 3), np.uint8) for _ in range(8)]
+
+        class App:
+            def get(self, img):
+                return per_frame[App.i]
+
+        def frames_iter(*a, **k):
+            for i, f in enumerate(frames):
+                App.i = i
+                yield f
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "work").mkdir()
+            (work / "work" / "segments.json").write_text(json.dumps(
+                {"stage": "segments", "episode": "x", "result": {"segments": [s.model_dump() for s in segs]}}))
+            cast = [{"tmdb_person_id": 10, "photo_url": "http://p/a.jpg"}, {"tmdb_person_id": 20, "photo_url": "http://p/b.jpg"}]
+            photos = {"http://p/a.jpg": A.tolist(), "http://p/b.jpg": None}  # b 는 사진에서 얼굴을 못 찾음
+            with mock.patch.object(characters, "load_model", return_value=App()), \
+                 mock.patch.object(characters, "frame_size", return_value=(1920, 1080)), \
+                 mock.patch.object(characters.media, "iter_frames", frames_iter), \
+                 mock.patch.object(characters, "photo_embedding", side_effect=lambda app, url: photos[url]), \
+                 mock.patch.object(characters, "crop_thumb", return_value="data:image/jpeg;base64,xx"), \
+                 mock.patch.object(characters.time, "sleep"):
+                path = characters.run(Path("v.mp4"), work, {"sample_fps": 1.0, "cast": cast})
+            out = json.loads(path.read_text())
+            cache = json.loads((work / "work" / "characters_cast.json").read_text())
+
+        r = out["result"]
+        self.assertEqual(r["cast"], {"given": 2, "embedded": 1})
+        self.assertEqual(len(cache), 2)  # 다시 돌릴 때 같은 주소는 안 받음
+        f1, f2 = r["faces"]
+        self.assertEqual((f1["id"], f1["count"], f1["segment_ids"], f1["scene_count"]), ("F1", 4, [1, 2], 2))
+        self.assertEqual((f1["tmdb_person_id"], f1["best_time_sec"], f1["thumb_url"]), (10, 2.0, "data:image/jpeg;base64,xx"))
+        self.assertEqual((f2["id"], f2["count"], f2["segment_ids"], f2["tmdb_person_id"]), ("F2", 3, [2], None))
+        self.assertEqual(out["params"]["cast_count"], 2)
+        self.assertNotIn("cast", out["params"])  # 배우 목록은 결과 설정에 넣지 않음
+
+
+class CropTest(unittest.TestCase):
+    def test_crop_thumb(self):
+        try:
+            import cv2  # noqa: F401
+        except ImportError:
+            self.skipTest("opencv 없음 (CI)")
+        uri = characters.crop_thumb(np.full((1080, 1920, 3), 128, np.uint8), (0.4, 0.4, 0.5, 0.6), 64)
+        self.assertTrue(uri.startswith("data:image/jpeg;base64,"))
+
+
+if __name__ == "__main__":
+    unittest.main()
