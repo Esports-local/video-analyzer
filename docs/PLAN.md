@@ -58,6 +58,7 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 | segments | 장면 전환 (cut · dissolve · wipe, TransNetV2) + 화면 종류 (live · replay · postgame · countdown · draft · break) + 경기 구간 | LCK 규칙 완료 |
 | roi_ocr | 고정 영역 OCR (RapidOCR 인식만) → 같은 값이 이어진 구간 | 완료 (실제 영상 확인) |
 | asr | faster-whisper (Silero VAD) → 대사 | 완료 (실제 영상 확인) |
+| characters | 드라마: 얼굴 찾기·묶기 (InsightFace buffalo_l, segments 구간 1fps) → F1, F2 … + TMDB 배우 사진과 맞추기 (api 가 `cast` 를 넘김) → `work/characters.json` | 구현 (실제 드라마 영상 확인 전) |
 | translate | 조건별 번역 (Gemini) | 지움 (git 기록) |
 | evaluate | 고유명사 오역 판정, 조건별 집계 | 예정 |
 
@@ -69,6 +70,7 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 ### 결과 (`outputs/<영상명>/work/`)
 - `roi_ocr.json`: `runs[]` = {tag, slot, kind, text, raw, start_sec, end_sec, conf, samples}
 - `asr.json`: `lines[]` = {id, start_sec, end_sec, speaker, language, text}
+- `characters.json`: `faces[]` = {id(F1…), count, scene_count, segment_ids, best_time_sec, best_bbox, thumb_url(data URI), tmdb_person_id, score(코사인)}, `cast` {given, embedded}. 배우 사진 임베딩 캐시 `characters_cast.json`
 - `run_log.json`: 단계별 시간·메모리
 
 ## 5. 평가와 케이스셋
