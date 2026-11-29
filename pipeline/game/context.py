@@ -44,6 +44,7 @@ DEFAULT_PARAMS = {
     "teamfight_kills": 3,
     "cut_window_sec": 5.0,       # cut_rate: 앞뒤 이 초 안 전환 수
     "step_sec": 1.0,
+    "cut_fixes": [],             # 사람이 고친 장면 전환 (api 가 9번으로 넘긴다, cut_fixes.py). 원본 segments.json 은 그대로
 }
 CLOCK_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
 GOLD_RE = re.compile(r"^(\d{1,3}(?:\.\d)?)K$")
@@ -57,8 +58,14 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     if roi is None:
         raise FileNotFoundError("context 는 work/roi_ocr.json 이 필요합니다 (roi_ocr 단계 먼저)")
     pre = load("preprocess") or {}
+    segments = load("segments")
+    if segments and p["cut_fixes"]:
+        from pipeline.game import cut_fixes
+        segments, applied = cut_fixes.apply(segments, p["cut_fixes"])
+        p["cut_fixes_applied"] = applied
+        log.info("context: 사람이 고친 컷 적용 %s", applied)
     result = build_context(
-        header=load("header"), runs=roi["runs"], timeline=load("timeline"), segments=load("segments"),
+        header=load("header"), runs=roi["runs"], timeline=load("timeline"), segments=segments,
         lines=(load("asr") or {}).get("lines", []),
         duration=pre.get("duration_sec") or max((r["end_sec"] for r in roi["runs"]), default=0.0),
         loudness=loudness(work_dir / "work" / "audio.wav", p["step_sec"]), p=p,
