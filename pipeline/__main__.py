@@ -1,8 +1,8 @@
 """로컬 실행 (컨테이너 안). run_pipeline() 을 감싼 CLI.
 
-docker run --rm -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 --until roi_ocr
-docker run --rm -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 --only preprocess,asr
-docker run --rm --env-file .env -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 \
+docker run --rm -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipeline /data/game.mp4 --until roi_ocr
+docker run --rm -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipeline /data/game.mp4 --only preprocess,asr
+docker run --rm --env-file .env -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipeline /data/game.mp4 \
     --only header --context '{"match": 32655, "set": 1}'
 python -m pipeline /data/ep1.mp4 --genre drama --context '{"tmdb_query": "100일의 거짓말", "episode": 1}'
 --genre 를 안 주면 그 영상 결과 폴더에 저장된 장르·context(work/job.json)를 쓰고, 없으면 lol.

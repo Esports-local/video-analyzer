@@ -1,9 +1,9 @@
-# esports-analyzer — 분석 파이프라인 (FastAPI)
+# video-analyzer — 분석 파이프라인 (FastAPI)
 
 > 프로젝트 전체 구성, 결정 사항, 저장소 구조는 **`docs/PLAN.md`가 기준**이다 (api·ui 레포도 이 파일을 본다). 작업 전에 반드시 읽는다.
 > 주제: LoL 중계 영상 → 경기 정보(header) + 화면 OCR + 해설 받아쓰기로 시간별 경기 데이터를 만들고, 그걸로 숏폼을 만든다.
 > 드라마 스토리 예측 버전(faces·similarity·scenes·vlm·episode 단계)은 `drama` 브랜치에 있다.
-> api ↔ analyzer 연동 스펙은 `api/<엔드포인트>/schemas.py`와 docs/PLAN.md 6장이 기준이다 (`/videos`, `/jobs`, `/shorts`). 바꾸면 esports-api 의 `api/games/analyzer.py`도 같이 고친다.
+> api ↔ analyzer 연동 스펙은 `api/<엔드포인트>/schemas.py`와 docs/PLAN.md 6장이 기준이다 (`/videos`, `/jobs`, `/shorts`). 바꾸면 video-api 의 `api/games/analyzer.py`도 같이 고친다.
 
 ## 스킬 먼저 (esports-dev 플러그인)
 아래 작업은 코드를 보거나 명령을 치기 전에 해당 스킬을 먼저 부른다. 이 문서의 구조·명령만 보고 바로 하면 스킬에 적힌 순서와 같이 고칠 곳(스펙, 다른 레포)을 빠뜨린다.
@@ -28,7 +28,7 @@
 - `pipeline/drama/characters.py`: 드라마 등장인물 `work/characters.json`. segments 구간 안에서 1fps 로 프레임을 읽어 InsightFace buffalo_l(검출 SCRFD + 인식 ArcFace, CPU)로 얼굴을 찾고, 코사인 유사도로 묶어(`cluster`, drama 브랜치 faces 단계와 같은 방식, 3개 미만 군집은 버림) F1, F2 …(얼굴 수 많은 순). 배우 사진(드라마 header 결과 cast, 설정 `cast`로 직접 줄 수도 있음)이 있으면 배우 사진을 1초에 한 장씩 받아 가장 큰 얼굴 임베딩을 만들고(회차끼리 같이 쓰는 캐시 `outputs/_cache/cast_photos.json`, 사진 주소 기준이라 처음 보는 배우만 받음, 설정 `photo_cache`로 바꿈) 군집 중심과 가장 닮은 배우를 붙인다(`min_match` 0.4 이상, `score`는 코사인). 같은 배우로 맞춘 군집은 한 사람으로 합치고(`merge_by_person`, `clusters`에 합친 수) 라벨을 사람 기준으로 다시 붙인다 (배우를 맞춘 사람 먼저 얼굴 수 순, 못 맞춘 군집은 뒤). 대표 얼굴 썸네일은 data URI(jpeg 128px)로 결과에 넣는다. 모델은 이미지 빌드 때 `/opt/insightface`에 받아 둠 (buffalo_l 비상업 연구용 라이선스)
 - `pipeline/game/timeline.py`: 경기 이벤트 `work/timeline.json` (LLM 없음). **op.gg 상세 기록이 있으면 킬·오브젝트는 op.gg** (경기 시각 → 영상 초는 화면 시계 `context.build_clock`·`to_video`, 리플레이 중이면 60초 안 가까운 시계 구간으로. killer 는 op.gg, victims 는 킬 피드(`pipeline/game/killfeed.py`: 레이아웃 `killfeed` 영역에서 op.gg 킬 시각 앞 1초~뒤 6초만 ffmpeg 로 2fps 잘라, 진영 색 띠로 줄을 찾고 킬한·죽은 칸을 이 경기 챔피언 Data Dragon 초상화와 맞춤. 한타 중 KDA 가 사라지는 문제 해결, LCK 결승 26/26), 못 찾으면 화면 KDA 변화. 어디서 정했는지 `victim_source`. assists 는 KDA), 타워는 항상 화면 숫자. 동기화 검증 `sync`: op.gg 킬 ↔ 화면 팀 킬 수가 오른 시각 차이(`ocr_lag_sec`, 정상 1~2초, -0.5~4초 밖이면 outliers). 결과 `source`(opgg·ocr)·`unmapped`. op.gg 가 없으면 아래 화면 숫자 방식: 화면 숫자(팀 킬·타워·오브젝트 수)가 오른 시점. LCK 는 점수판 아래 띠의 오브젝트 배너(OCEAN DRAKE · BARON NASHOR …, roi `banner`)로 용·바론·전령 종류를 잡고, 용은 경기 시간 옆 용 아이콘 픽셀 비율(roi `dragon_icons`, `measure: fill`)이 늘어난 진영을 팀으로 본다. obj_count 의 오브젝트 종류는 레이아웃 `subtype`(LCK grubs). 잡음 정리(min_samples, 줄어든 값·급증 버림), 못 읽은 구간이 끼면 start_sec~end_sec 범위로, 킬은 앞뒤 3초 KDA 변화로 killer·victims·assists, 앞뒤 5초 대사 id
 - `pipeline/game/context.py`: 바디 `work/context.json` (설정 `cut_fixes`가 있으면 사람이 고친 컷을 segments 결과에 적용한 뒤 구간을 만든다: `pipeline/game/cut_fixes.py`, 옮김·종류·전환 아님·추가, 원래 전환이 바뀐 수정은 stale 로 건너뜀, 새 구간 화면 종류는 원래 구간과 겹친 길이 다수결, 원본 segments.json 은 그대로. api 가 9번으로 넘김. LLM 없음, 이벤트는 timeline 그대로라 op.gg 기록이 들어 있다). game(경기 구간·승자) · players(슬롯→선수·챔피언) · clock(화면 경기 시간으로 영상 초↔경기 초, 리플레이·멈춤·거꾸로 간 오독은 끊거나 버림) · segments(컷 사이 구간 kind·들어온 전환) · events(timeline 이벤트 + 슬롯·first_blood·multikill·teamfight 태그·화면 종류) · signals(초 단위 소리 크기·골드 차이·컷 빈도·화면 종류). 하이라이트 고르기는 shorts 쪽
-- `pipeline/drama/header.py`: 드라마 header 단계 `work/header.json` (영상 안 읽음). TMDB `/search/tv` → `/tv/{id}/aggregate_credits` 출연진 전부(사진 w185), 한국어 이름 표 `configs/drama/names_ko.json`(작품 id → 배우 id → [배우, 배역], null 이면 TMDB 값) 적용. 1초에 한 번, 키 `TMDB_ACCESS_TOKEN`·`TMDB_API_KEY`(compose 가 esports-api `.env`에서 넘김), 못 쓰면 error 만 남기고 계속. characters(배우 사진)·asr(배역·배우 이름 교정 `terms`)·analyzer.json 헤더가 이 결과를 읽는다
+- `pipeline/drama/header.py`: 드라마 header 단계 `work/header.json` (영상 안 읽음). TMDB `/search/tv` → `/tv/{id}/aggregate_credits` 출연진 전부(사진 w185), 한국어 이름 표 `configs/drama/names_ko.json`(작품 id → 배우 id → [배우, 배역], null 이면 TMDB 값) 적용. 1초에 한 번, 키 `TMDB_ACCESS_TOKEN`·`TMDB_API_KEY`(compose 가 video-api `.env`에서 넘김), 못 쓰면 error 만 남기고 계속. characters(배우 사진)·asr(배역·배우 이름 교정 `terms`)·analyzer.json 헤더가 이 결과를 읽는다
 - `pipeline/stages.write_bundle`: 분석이 끝날 때마다 장르(`work/job.json`)에 맞는 analyzer.json 을 만든다 (lol → `pipeline/game/bundle`, drama → `pipeline/drama/bundle`)
 - `pipeline/drama/bundle.py`: 드라마 analyzer.json (schema_version 2). header(작품 show · TMDB 출연진 cast(한국어 이름) · 이 회차 인물 characters(배우를 맞춘 사람만, id `char-<TMDB 배우 id>`라 회차가 달라도 같음, 배우·배역 이름 포함) · segment_types) · segments(시간순 cut(transition_in · 나온 인물 characters) → children 에 line(대사·언어 · speaker · speaker_score · speaker_source(face·voice·both) · on_screen)). speaker 찾기는 아직 없어 null, on_screen 은 characters 결과에 얼굴 등장 시각 `times`가 있을 때만. 단역은 넣지 않고 원본은 `work/characters.json`. 예시(가상 작품): `docs/examples/drama_example/analyzer.json`
 - `pipeline/game/bundle.py`: (LoL) 분석이 끝날 때마다 `outputs/<영상>/analyzer.json` (sevenmin_master `mastering_data.json` 방식). header(경기 지식·시계·segment_types) · segments(시간순 트리: phase(game·draft·postgame·countdown·break) → cut(장면, 그 안의 events·lines·끝 경기 상태)) · header 에 `event_source`·`sync`(timeline 동기화 검증) · 장면 안에 events(앞뒤 대사 문장, op.gg 위치가 있으면 맵 구역 area)·lines·signals·state(장면 끝 팀 킬: op.gg 누적, 골드 차이: 화면 값 먼저·없으면 op.gg 1분 보간, gold_source). op.gg 기록 원본·OCR 원본·run_log 는 넣지 않음. 예: `docs/examples/lck_final_g1_900-1500s/analyzer.json`
@@ -46,9 +46,9 @@
   - `shorts/`: `POST /shorts`(숏폼 렌더 접수, `title_lines`·`captions`는 api 가 이벤트로 만들어 보냄, 상태에 `bgm`), `GET /shorts/{key}`, `POST /shorts/query`(모음형 요청 글 → 조건, LLM. 못 쓰면 error 만). /jobs 와 달리 거절하지 않고 줄을 세운다 (워커 스레드 하나). 같은 key·내용이면 기존 상태, 실패한 것이면 다시 줄 세움, 다른 내용이면 409. 서버를 다시 띄워도 결과 파일이 있으면 succeeded
 
 ```
-docker build -t esports-analyzer .
-docker run --rm -p 8001:8001 -v "$PWD":/app esports-analyzer uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
-docker run --rm -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 --only preprocess,roi_ocr,asr
+docker build -t video-analyzer .
+docker run --rm -p 8001:8001 -v "$PWD":/app video-analyzer uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+docker run --rm -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipeline /data/game.mp4 --only preprocess,roi_ocr,asr
 ```
 현재 Dockerfile은 CPU용. GPU가 필요해지면 CUDA 베이스 이미지로 별도 작성.
 

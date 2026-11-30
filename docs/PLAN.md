@@ -1,6 +1,6 @@
 # e스포츠 중계 번역 + 화면 OCR — 프로젝트 계획
 
-세 레포(`esports-analyzer` · `esports-api` · `esports-ui`)의 기준 문서. 이 파일은 `esports-analyzer/docs/PLAN.md`에 둔다.
+세 레포(`video-analyzer` · `video-api` · `video-ui`)의 기준 문서. 이 파일은 `video-analyzer/docs/PLAN.md`에 둔다.
 종목은 **리그 오브 레전드(LoL)**, 번역 방향은 **한국어 중계 → 영어**.
 이전 주제(드라마 스토리 예측)는 각 레포의 `drama` 브랜치에 있다.
 
@@ -41,7 +41,7 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
   - 피어리스(LCK·LPL·MSI·Worlds, 2025년 이후): 앞 세트 픽은 이 세트에서 못 고르는 챔피언으로 헤더에 넣는다
 - 챔피언 한국어 ↔ 영어: Riot Data Dragon (`ko_KR` / `en_US`)
 
-## 4. 파이프라인 (esports-analyzer)
+## 4. 파이프라인 (video-analyzer)
 
 ```
 영상 ─▶ preprocess ─▶ asr ──────────────────────┐
@@ -91,9 +91,9 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 
 | 레포 | 역할 |
 |---|---|
-| esports-analyzer | 분석 파이프라인 (FastAPI는 임시) |
-| esports-api | 경기 정보(op.gg)·세트 영상·분석 결과 저장, ui에 제공 (Django + DRF, 로컬 sqlite) |
-| esports-ui | 세트 영상 목록, 대사 검수, 화면 OCR 구간, 컷(장면 전환 확인), 숏폼(추천 장면·조건으로 모음·미리보기·재생), 원본 JSON 화면 (Django 템플릿) |
+| video-analyzer | 분석 파이프라인 (FastAPI는 임시) |
+| video-api | 경기 정보(op.gg)·세트 영상·분석 결과 저장, ui에 제공 (Django + DRF, 로컬 sqlite) |
+| video-ui | 세트 영상 목록, 대사 검수, 화면 OCR 구간, 컷(장면 전환 확인), 숏폼(추천 장면·조건으로 모음·미리보기·재생), 원본 JSON 화면 (Django 템플릿) |
 | dev-workflow | 세 레포에서 쓰는 Claude Code 플러그인 `esports-dev`(스킬 9개)와 스킬 선택 평가·설명 자동 개선·분류. 연구 주제와는 별개 |
 
 - ui → api 스펙: [스펙 시트 spec_sheet_lol](https://docs.google.com/spreadsheets/d/1ktzJNw1eFwdPfRUiwNkzmhVgz8ZyxqiYMk721m9E6C8)
@@ -103,7 +103,7 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
   - api 는 세트 영상을 조회할 때 analyzer 작업 상태를 묻고, 끝났으면 결과 폴더(`outputs/<이름>/work/`)를 읽어 저장한다
   - 큐는 아직 없다. analyzer 컨테이너를 다시 띄우면 진행 중이던 작업 기록이 사라진다
   - 숏폼: api 가 key(입력 해시: 구간·제목·이벤트·화면 구성 버전)와 위 제목 줄·설명 자막(이벤트로 틀을 채움)을 정해 analyzer 에 렌더를 맡기고, 조회할 때 상태를 묻는다. 끝나면 analyzer 결과 폴더의 mp4(`outputs/<이름>/shorts/<key>.mp4`)를 MinIO `shorts/<key>.mp4`(공개 읽기)로 올린다. analyzer 를 다시 띄워 기록이 없으면(404) 같은 내용으로 다시 맡긴다
-- 실행: `esports-api`에서 `docker compose up` (ui :8000 + api :8002 + analyzer :8001 + MinIO)
+- 실행: `video-api`에서 `docker compose up` (ui :8000 + api :8002 + analyzer :8001 + MinIO)
 
 ## 7. 지금까지 결과
 

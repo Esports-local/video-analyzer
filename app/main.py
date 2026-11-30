@@ -10,7 +10,7 @@ from api.jobs import views as jobs
 from api.shorts import views as shorts
 from api.videos import views as videos
 
-app = FastAPI(title="esports-analyzer")
+app = FastAPI(title="video-analyzer")
 
 app.include_router(common.router, tags=["health"])
 app.include_router(videos.router, tags=["videos"])  # 원본 영상 목록

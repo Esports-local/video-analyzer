@@ -17,7 +17,7 @@ import time
 import httpx
 
 BASE = "https://esports.op.gg"
-USER_AGENT = "esports-analyzer/0.1 (research; match metadata)"
+USER_AGENT = "video-analyzer/0.1 (research; match metadata)"
 TIMEOUT = 10
 _NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 GRAPHQL_URL = f"{BASE}/matches/graphql"

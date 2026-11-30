@@ -1,17 +1,17 @@
-# esports-analyzer
+# video-analyzer
 
-LoL 중계 분석 → 숏폼 프로젝트의 **분석 파이프라인**. 중계 영상에서 경기 정보 · 화면 OCR · 해설 받아쓰기로 시간별 경기 데이터를 만들고, 숏폼 후보를 고르고, 숏폼을 렌더한다. esports-api 가 HTTP(:8001)로 부른다.
+LoL 중계 분석 → 숏폼 프로젝트의 **분석 파이프라인**. 중계 영상에서 경기 정보 · 화면 OCR · 해설 받아쓰기로 시간별 경기 데이터를 만들고, 숏폼 후보를 고르고, 숏폼을 렌더한다. video-api 가 HTTP(:8001)로 부른다.
 
-**하지 않는 일**: 결과 저장·검수·화면은 esports-api / esports-ui. 이 레포는 결과를 `outputs/<영상>/` 파일로만 남긴다.
+**하지 않는 일**: 결과 저장·검수·화면은 video-api / video-ui. 이 레포는 결과를 `outputs/<영상>/` 파일로만 남긴다.
 
 ## 세 레포
 | 레포 | 역할 | 포트 |
 |---|---|---|
-| **esports-analyzer** (여기) | 분석 파이프라인 (영상 → 경기 데이터 → 숏폼 렌더), FastAPI | :8001 |
-| [esports-api](https://github.com/Esports-local/esports-api) | 저장 · 검수 · 숏폼 요청, ui 에 데이터 제공 | :8002 |
-| [esports-ui](https://github.com/Esports-local/esports-ui) | 화면 (Django 템플릿, DB 없음) | :8000 |
+| **video-analyzer** (여기) | 분석 파이프라인 (영상 → 경기 데이터 → 숏폼 렌더), FastAPI | :8001 |
+| [video-api](https://github.com/Esports-local/video-api) | 저장 · 검수 · 숏폼 요청, ui 에 데이터 제공 | :8002 |
+| [video-ui](https://github.com/Esports-local/video-ui) | 화면 (Django 템플릿, DB 없음) | :8000 |
 
-ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 esports-api 에 있다.
+ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 video-api 에 있다.
 
 ## 기준 문서
 - 계획·결정·지금까지 결과: [`docs/PLAN.md`](docs/PLAN.md) (세 레포 공통 기준, 6장이 레포 연동)
@@ -47,9 +47,9 @@ ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 esp
 작업 기록은 메모리에만 있어 서버를 다시 띄우면 사라진다 (결과 파일은 남음).
 
 ## 실행
-보통은 `esports-api`에서 `docker compose up`으로 같이 띄우고 ui 의 "영상 추가"에서 분석한다. 직접 돌릴 때:
+보통은 `video-api`에서 `docker compose up`으로 같이 띄우고 ui 의 "영상 추가"에서 분석한다. 직접 돌릴 때:
 ```
-docker compose exec analyzer python -m unittest discover -s tests          # 테스트 (esports-api 폴더에서)
+docker compose exec analyzer python -m unittest discover -s tests          # 테스트 (video-api 폴더에서)
 python -m pipeline /data/game.mp4 --only header,preprocess,segments,roi_ocr,asr,timeline,context,shorts \
   --set header.match=32655 --set header.set=1 [--start-sec 900 --max-sec 600]
 ```
