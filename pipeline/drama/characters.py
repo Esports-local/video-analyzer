@@ -6,7 +6,7 @@
 3. 코사인 유사도로 군집화 (drama 브랜치 faces 단계와 같은 방식, cluster): 검출 점수 높은 얼굴부터 가장 가까운
    군집에 넣고(유사도 ≥ cluster_threshold) 없으면 새 군집, 이후 중심끼리 가까운 군집을 합친다.
    얼굴 수 < min_cluster_size 인 군집은 버린다. 라벨은 얼굴 수가 많은 순서로 F1, F2 …
-4. 설정 cast([{tmdb_person_id, photo_url}], api 가 TMDB 출연진을 넘김)가 있으면 배우 사진을 받아(1초에 한 장)
+4. 배우 사진(드라마 header 단계 결과 work/header.json 의 cast, 설정 cast 로 직접 줄 수도 있음)이 있으면 배우 사진을 받아(1초에 한 장)
    얼굴 임베딩을 만들고, 군집 중심과 가장 닮은 배우를 붙인다 (score ≥ min_match 일 때만). 받은 사진 임베딩은
    회차끼리 같이 쓰는 캐시(기본 outputs/_cache/cast_photos.json, 사진 주소 기준)에 두고, 같은 드라마의 다른 회차나
    다시 돌릴 때 같은 주소는 받지 않는다 (새로 추가된 배우 사진만 받음). 못 맞춘 얼굴도 결과에는 남기고 거르기는 api 가 한다.
@@ -41,7 +41,7 @@ DEFAULT_PARAMS = {
     "min_face_px": 40,           # 원본 프레임에서 얼굴 높이가 이보다 작으면 버림
     "cluster_threshold": 0.45,   # 같은 사람으로 볼 코사인 유사도
     "min_cluster_size": 3,       # 얼굴 수가 이보다 적은 군집은 버림 (지나가는 사람)
-    "cast": [],                  # 배우 사진 [{tmdb_person_id, photo_url}] (api 가 TMDB 출연진을 넘긴다)
+    "cast": [],                  # 배우 사진 [{tmdb_person_id, photo_url}]. 비우면 work/header.json(드라마 header 단계)의 출연진
     "min_match": 0.4,            # 배우 사진과 이 이상 닮아야 tmdb_person_id 를 붙인다 (1화: 맞춘 얼굴 0.43~0.70, 못 맞춘 얼굴 0.26 이하)
     "thumb_px": 128,             # 썸네일 높이
     "photo_interval_sec": 1.0,   # 배우 사진 받는 간격 (외부 요청은 1초에 한 번)
@@ -64,6 +64,8 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
         FileNotFoundError: segments 단계를 아직 돌리지 않음.
     """
     p = {**DEFAULT_PARAMS, **(params or {})}
+    if not p["cast"]:
+        p["cast"] = header_cast(work_dir)
     segments = load_stage(work_dir, "segments", SegmentsResult).result.segments
     app = load_model(p["det_size"])
     w, h = frame_size(video, p["frame_height"])
@@ -110,6 +112,14 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     log.info("characters: 등장인물 %d명, 배우 맞춤 %d명", len(faces), sum(1 for f in faces if f.tmdb_person_id))
     result = CharactersResult(sample_fps=p["sample_fps"], detections=len(found), faces=faces, cast=cast_info)
     return save_stage(work_dir, "characters", result, {k: v for k, v in p.items() if k != "cast"} | {"cast_count": len(p["cast"])})
+
+
+def header_cast(work_dir: Path) -> list[dict]:
+    """드라마 header 단계 결과의 배우 사진 [{tmdb_person_id, photo_url}]. 없거나 TMDB 를 못 썼으면 빈 목록."""
+    path = work_dir / "work" / "header.json"
+    result = json.loads(path.read_text(encoding="utf-8")).get("result") or {} if path.exists() else {}
+    return [{"tmdb_person_id": c["tmdb_person_id"], "photo_url": c["photo_url"]}
+            for c in result.get("cast") or [] if c.get("photo_url")]
 
 
 def load_model(det_size: int):

@@ -221,6 +221,24 @@ class TimelineResult(BaseModel):
 
 # ---------------------------------------------------------------- header
 
+class DramaCastMember(BaseModel):
+    """TMDB 출연진 한 명 (한국어 이름 표를 적용한 값)."""
+
+    tmdb_person_id: int
+    actor: str
+    role: str = ""                   # 배역 이름 (없으면 빈 문자열)
+    order: int = 0                   # TMDB 출연 순서
+    photo_url: str | None = None     # 배우 사진 (w185)
+
+
+class DramaHeaderResult(BaseModel):
+    """드라마 회차의 헤더 (pipeline/drama/header.py). TMDB 를 못 쓰면 error 만 채운다."""
+
+    show: dict = {}                  # {query, episode, tmdb_id?, name?}
+    cast: list[DramaCastMember] = []
+    error: str | None = None
+
+
 class HeaderResult(BaseModel):
     """세트 영상의 경기 기본 정보 (pipeline/header/). op.gg·Data Dragon 만으로 만든다. 받지 못하면 error 만 채운다."""
 

@@ -3,7 +3,9 @@
 docker run --rm -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 --until roi_ocr
 docker run --rm -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 --only preprocess,asr
 docker run --rm --env-file .env -v "$PWD":/app -v ~/vod-data:/data esports-analyzer python -m pipeline /data/game.mp4 \
-    --only header --set header.match=32655 --set header.set=1
+    --only header --context '{"match": 32655, "set": 1}'
+python -m pipeline /data/ep1.mp4 --genre drama --context '{"tmdb_query": "100일의 거짓말", "episode": 1}'
+--genre 를 안 주면 그 영상 결과 폴더에 저장된 장르·context(work/job.json)를 쓰고, 없으면 lol.
 """
 
 import argparse
@@ -11,6 +13,7 @@ import json
 import logging
 from pathlib import Path
 
+from pipeline.genres import GENRES
 from pipeline.stages import STAGES, run_pipeline
 
 
@@ -30,6 +33,8 @@ def main():
     parser.add_argument("--only", help="쉼표로 구분한 단계 목록 (예: preprocess,asr)")
     parser.add_argument("--start-sec", type=float, help="이 초부터 분석 (예: 900). 결과 시각은 원본 기준")
     parser.add_argument("--max-sec", type=float, help="몇 초만 분석 (예: 300). 결과는 <영상명>_<시작>-<끝>s/ 에 따로")
+    parser.add_argument("--genre", choices=sorted(GENRES), help="장르 (안 주면 저장된 장르, 없으면 lol)")
+    parser.add_argument("--context", type=json.loads, help="장르별 요청 정보 JSON (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode)")
     parser.add_argument("--set", action="append", default=[], metavar="STAGE.KEY=VALUE",
                         help='단계 설정 덮어쓰기. 값은 JSON 으로 읽고 안 되면 문자열 (예: header.match=32655)')
     args = parser.parse_args()
@@ -39,7 +44,7 @@ def main():
     try:
         run_pipeline(args.video, args.work_dir, stages=stages, start=args.start, until=args.until,
                      params=parse_sets(args.set), max_sec=args.max_sec,
-                     start_sec=args.start_sec)
+                     start_sec=args.start_sec, genre=args.genre, context=args.context)
     except ValueError as e:
         parser.error(str(e))
 

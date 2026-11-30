@@ -5,8 +5,8 @@
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
 
-header.show       작품 {tmdb_id, name, episode} (api 가 bundle.show 로 넘김, 모르면 {})
-header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order}] (api 가 한국어 이름 표를 적용해 bundle.cast 로 넘김)
+header.show       작품 {tmdb_id, name, episode} (드라마 header 단계 결과 work/header.json, 모르면 {})
+header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order}] (한국어 이름 표 적용, header 단계)
 header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role, score, scene_count, thumb_url}].
                   배우를 맞춘 사람만 (못 맞춘 얼굴 = 단역은 넣지 않고 원본은 work/characters.json).
                   id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id
@@ -66,10 +66,13 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
 
     Args:
         work_dir: 회차 작업 디렉터리 (work/ 아래 단계 결과).
-        meta: api 가 넘긴 {show, cast}. 없으면 빈 값.
+        meta: {show, cast}. 안 주면 work/header.json (드라마 header 단계 결과).
     """
-    meta = meta or {}
     work = work_dir / "work"
+    if meta is None:
+        h = _load(work, "header") or {}
+        meta = {"show": {k: v for k, v in (h.get("show") or {}).items() if k in ("tmdb_id", "name", "episode")},
+                "cast": h.get("cast") or []}
     pre, seg = _load(work, "preprocess") or {}, _load(work, "segments") or {}
     asr, chars = _load(work, "asr") or {}, _load(work, "characters") or {}
     start = pre.get("range_start_sec") or 0.0

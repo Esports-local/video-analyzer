@@ -18,8 +18,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
-from api.jobs.schemas import JobCreate, JobState
+from api.jobs.schemas import DramaJob, JobCreate, JobState, LolJob
 from api.paths import OUTPUTS, video_path
+from pipeline import genres
 from pipeline.stages import IMPLEMENTED
 
 log = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ _ERROR_TAIL_BYTES = 4096  # 실패하면 로그 끝부분에서 에러를 읽는
 
 @dataclass
 class Job:
-    spec: JobCreate
+    spec: LolJob | DramaJob
     proc: subprocess.Popen
     log_path: Path
     started: float = field(default_factory=time.monotonic)
@@ -63,6 +64,10 @@ def create_job(body: JobCreate):
         if not body.stages or unknown:
             raise HTTPException(400, f"실행할 수 없는 단계: {unknown or '없음'}")
         try:
+            genres.check(body.genre, body.stages)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        try:
             video = video_path(body.video)
         except FileNotFoundError as e:
             raise HTTPException(404, str(e)) from e
@@ -71,7 +76,8 @@ def create_job(body: JobCreate):
 
         log_path = OUTPUTS / video.stem / "work" / "job.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [sys.executable, "-m", "pipeline", str(video), "--work-dir", str(OUTPUTS), "--only", ",".join(body.stages)]
+        cmd = [sys.executable, "-m", "pipeline", str(video), "--work-dir", str(OUTPUTS), "--only", ",".join(body.stages),
+               "--genre", body.genre, "--context", body.context.model_dump_json()]
         for stage, values in body.params.items():
             for key, value in values.items():
                 cmd += ["--set", f"{stage}.{key}={json.dumps(value, ensure_ascii=False)}"]
@@ -162,6 +168,6 @@ def _state(job: Job) -> JobState:
         status = "succeeded"
     else:
         status = "failed"
-    return JobState(job_id=job.spec.job_id, video=job.spec.video, work_name=Path(job.spec.video).stem,
+    return JobState(job_id=job.spec.job_id, video=job.spec.video, genre=job.spec.genre, work_name=Path(job.spec.video).stem,
                     stages=job.spec.stages, status=status, current_stage=job.current_stage,
                     elapsed_sec=round((job.ended or time.monotonic()) - job.started, 1), error=job.error)

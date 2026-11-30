@@ -41,6 +41,13 @@ class TermsTest(unittest.TestCase):
                                    "fixes": [{"from": "런블", "to": "럼블", "kind": "champion", "slot": "blue_top", "score": 0.83}]})
         self.assertEqual(correct_lines(once, self.terms), once)  # 다시 적용해도 원문에서 같은 결과
 
+    def test_drama_names_without_header(self):
+        terms = build_terms(None, [{"text": "유소란", "kind": "character"}, {"text": "사토 신이치", "kind": "character"}])
+        self.assertEqual(correct_text("유서란 씨는 어디 갔어", terms)[0], "유소란 씨는 어디 갔어")
+        text, fixes = correct_text("사토 신이찌 각하", terms)
+        self.assertEqual((text, fixes[0]["kind"]), ("사토 신이치 각하", "character"))
+        self.assertEqual(correct_text("오늘 날씨가 좋네", terms)[0], "오늘 날씨가 좋네")
+
     def test_helpers(self):
         self.assertEqual(jamo("럼블"), "ㄹㅓㅁㅂㅡㄹ")
         self.assertEqual((fit_particle("나피리", "이는"), fit_particle("럼블", "를"), fit_particle("갈리오", "은")),

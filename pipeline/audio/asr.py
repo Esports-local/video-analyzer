@@ -47,8 +47,8 @@ DEFAULT_PARAMS = {
     # segments 구간 종류가 이 중 하나면 받아 적지 않는다 (밴픽·카운트다운 뮤직비디오·쉬는 시간). 그 구간 소리를 0 으로.
     # 경기 구간 안은 건너뛰지 않는다 (경기 중 캠 장면에도 해설이 있다)
     "skip_kinds": ["draft", "countdown", "break"],
-    "terms": True,         # header 단어로 고유명사 교정 (pipeline/audio/terms.py). header 가 없으면 건너뜀
-    "terms_extra": [],     # 교정 사전에 더할 이름 [{text(한국어), kind(player|team), name?(영어)}] (api 의 선수·팀 이름 사전, name 으로 이 경기 것만 씀)
+    "terms": True,         # header 단어로 고유명사 교정 (pipeline/audio/terms.py). header·terms_extra 가 둘 다 없으면 건너뜀
+    "terms_extra": [],     # 교정 사전에 더할 이름 [{text(한국어), kind(player|team|character|actor), name?(영어)}] (LoL: api 의 선수·팀 이름 사전, name 으로 이 경기 것만 씀 / 드라마는 header 단계 출연진에서 자동)
     "terms_min_score": 0.78,
 }
 
@@ -97,15 +97,24 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
 
 
 def fix_terms(work_dir: Path, lines: list[Line], p: dict) -> list[Line]:
-    """header 단어(챔피언·스킬·밴 + terms_extra)로 고유명사를 고친다. 원문은 raw, 바꾼 내역은 fixes."""
+    """header 단어(챔피언·스킬·밴 + terms_extra)로 고유명사를 고친다. 원문은 raw, 바꾼 내역은 fixes.
+    드라마 header(작품·출연진)면 배역·배우 한국어 이름(pipeline/drama/header.terms)을 terms_extra 로 쓴다."""
     from pipeline.audio.terms import build_terms, correct_lines
 
     path = stage_path(work_dir, "header")
     header = json.loads(path.read_text(encoding="utf-8")).get("result") if path.exists() else None
+    extra = list(p["terms_extra"])
+    if header and "show" in header:  # 드라마 header: 경기 단어 대신 배역·배우 이름
+        from pipeline.drama.header import terms as drama_terms
+
+        extra += drama_terms(header)
+        header = None
     if not header or header.get("error"):
-        log.info("asr: header 가 없어 고유명사 교정을 건너뜀")
-        return lines
-    fixed = correct_lines([ln.model_dump() for ln in lines], build_terms(header, p["terms_extra"]), p["terms_min_score"])
+        header = None
+        if not extra:
+            log.info("asr: header·terms_extra 가 없어 고유명사 교정을 건너뜀")
+            return lines
+    fixed = correct_lines([ln.model_dump() for ln in lines], build_terms(header, extra), p["terms_min_score"])
     log.info("asr: 고유명사 교정 %d곳", sum(len(ln.get("fixes", [])) for ln in fixed))
     return [Line(**ln) for ln in fixed]
 

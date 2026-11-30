@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from pipeline.drama import bundle
-from pipeline.stages import write_bundle
+from pipeline.stages import _save_job, write_bundle
 
 
 def stage(work, name, result):
@@ -101,15 +101,18 @@ class DramaBundleTest(unittest.TestCase):
 
 
 class WriteBundleTest(unittest.TestCase):
-    def test_drama_meta_saved_and_reused(self):
+    def test_header_from_drama_header_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "ep1"
             make(root)
-            write_bundle(root, META)
-            self.assertEqual(json.loads((root / "analyzer.json").read_text())["header"]["video_type"], "drama")
-            write_bundle(root)  # CLI 로 단계 하나만 다시 돌린 경우: 저장해 둔 meta 를 쓴다
+            stage(root / "work", "header", {"show": {"query": "작품", "episode": 1, "tmdb_id": 9, "name": "작품"},
+                                            "cast": META["cast"]})
+            _save_job(root, "drama", {"tmdb_query": "작품", "episode": 1})
+            write_bundle(root)  # 장르는 work/job.json, 작품·출연진은 work/header.json
             d = json.loads((root / "analyzer.json").read_text())
-        self.assertEqual((d["header"]["video_type"], d["header"]["show"]["episode"]), ("drama", 1))
+        h = d["header"]
+        self.assertEqual((h["video_type"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1}))
+        self.assertEqual(h["characters"][0]["actor"], "배우1")
 
     def test_default_is_lol(self):
         with tempfile.TemporaryDirectory() as tmp:

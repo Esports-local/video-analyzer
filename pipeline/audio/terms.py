@@ -5,7 +5,8 @@ whisper 는 챔피언·선수·팀 이름을 비슷한 소리로 잘못 적는�
 
 사전 (우선순위 순, 뒤로 갈수록 더 비슷해야 바꾼다)
 1. 이 경기 챔피언 10개 (header players[].champion.ko)
-2. extra 로 받은 이름 (api 가 넘기는 선수 한국어 이름표·팀 이름. 예: [{"text": "룰러", "kind": "player", "slot": "blue_bot"}])
+2. extra 로 받은 이름 (api 가 넘기는 선수 한국어 이름표·팀 이름. 예: [{"text": "룰러", "kind": "player", "slot": "blue_bot"}].
+   드라마는 header 없이 배역·배우 이름만: [{"text": "사토 신이치", "kind": "character"}])
 3. 밴·피어리스로 못 쓰는 챔피언, 스킬 이름 (header)
 
 결과 줄: text(고친 문장), raw(원문, 고친 게 있을 때만), fixes([{from, to, kind, slot, score}]).
@@ -210,13 +211,20 @@ def main() -> None:
     work = Path(sys.argv[1])
     asr_path = work / "asr.json"
     data = json.loads(asr_path.read_text(encoding="utf-8"))
-    header = json.loads((work / "header.json").read_text(encoding="utf-8")).get("result")
+    header_path = work / "header.json"  # 드라마는 header 없이 terms_extra 만
+    header = json.loads(header_path.read_text(encoding="utf-8")).get("result") if header_path.exists() else None
+    if header and "show" in header:  # 드라마 header: 배역·배우 이름
+        from pipeline.drama.header import terms as drama_terms
+
+        extra_drama, header = drama_terms(header), None
+    else:
+        extra_drama = []
     if len(sys.argv) > 2:
         extra = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
         data.setdefault("params", {})["terms_extra"] = extra
     else:
         extra = (data.get("params") or {}).get("terms_extra") or []
-    terms = build_terms(header, extra)
+    terms = build_terms(header, list(extra) + extra_drama)
     data["result"]["lines"] = correct_lines(data["result"]["lines"], terms)
     asr_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     for ln in data["result"]["lines"]:

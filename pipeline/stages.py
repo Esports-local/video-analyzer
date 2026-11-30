@@ -8,6 +8,7 @@
     run_pipeline("/data/game.mp4", stages=["preprocess", "asr"])    # 고른 단계만 (순서는 STAGES 순)
     run_pipeline("/data/game.mp4", start="segments", until="roi_ocr")  # 구간 (포함, 미구현 단계는 건너뜀)
     run_pipeline("/data/game.mp4", stages=["roi_ocr"], params={"roi_ocr": {"sample_fps": 1}})
+    run_pipeline("/data/ep1.mp4", genre="drama", context={"tmdb_query": "작품", "episode": 1})  # 장르별 요청 (pipeline/genres.py)
 
 각 단계는 work_dir/work/<stage>.json 을 출력한다.
 단계마다 걸린 시간과 프로세스 최대 메모리를 work/run_log.json 에 쌓는다.
@@ -21,10 +22,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pipeline import genres
+
 log = logging.getLogger(__name__)
 
 STAGES = [
-    "header",      # 경기 기본 정보 (op.gg 경기·세트 + Data Dragon 챔피언·스킬, 피어리스). 영상 안 읽음, match·set 설정 필요
+    "header",      # 헤더. LoL: 경기 기본 정보 (op.gg 경기·세트 + Data Dragon). 드라마: TMDB 작품·출연진. 영상 안 읽음
     "preprocess",  # ffprobe 메타데이터·VFR 점검 + 16kHz 모노 wav
     "segments",    # 화면 종류 (live · replay · postgame · break) 구간 + 경기 구간. 2초마다 정해진 자리 글자 OCR
     "roi_ocr",     # 중계 화면 고정 영역(선수·팀·KDA·골드·시간) OCR -> 값이 이어진 구간
@@ -50,7 +53,8 @@ IMPLEMENTED = {
 }
 
 
-def run_stage(name: str, video: str | Path, work_dir: str | Path, params: dict | None = None) -> Path:
+def run_stage(name: str, video: str | Path, work_dir: str | Path, params: dict | None = None,
+              genre: str | None = None) -> Path:
     """단계 하나를 실행한다.
 
     Args:
@@ -58,6 +62,7 @@ def run_stage(name: str, video: str | Path, work_dir: str | Path, params: dict |
         video: 원본 영상 경로.
         work_dir: 회차 작업 디렉터리 (outputs/<영상명>/).
         params: 그 단계의 DEFAULT_PARAMS 를 덮어쓸 설정.
+        genre: 장르. 장르가 단계 모듈을 바꾸면(드라마 header) 그 모듈을 쓴다.
 
     Returns:
         저장된 단계 결과 파일 경로 (work/<stage>.json).
@@ -70,7 +75,7 @@ def run_stage(name: str, video: str | Path, work_dir: str | Path, params: dict |
         raise ValueError(f"unknown stage: {name}")
     if name not in IMPLEMENTED:
         raise NotImplementedError(f"stage '{name}' is not implemented yet")
-    module = importlib.import_module(IMPLEMENTED[name])
+    module = importlib.import_module(genres.module_of(genre or genres.DEFAULT_GENRE, name) or IMPLEMENTED[name])
     return module.run(Path(video), Path(work_dir), params)
 
 
@@ -83,6 +88,8 @@ def run_pipeline(
     params: dict[str, dict] | None = None,
     max_sec: float | None = None,
     start_sec: float | None = None,
+    genre: str | None = None,
+    context: dict | None = None,
 ) -> dict[str, Path | None]:
     """영상 하나에 대해 여러 단계를 STAGES 순서대로 실행한다.
 
@@ -99,12 +106,15 @@ def run_pipeline(
         max_sec: max_sec 초만 분석 (빠른 확인용).
         start_sec: 이 초부터 분석. 둘 중 하나라도 주면 결과는 <영상 파일명>_<시작>-<끝>s/ 에 따로 저장해
             전체 결과를 덮지 않는다. 결과 시각은 원본 영상 기준 그대로다.
+        genre: 장르 (pipeline/genres.py). 주면 context 와 함께 work/job.json 에 두고, 안 주면 저장해 둔 것을 쓴다
+            (CLI 로 단계 하나만 다시 돌릴 때). 둘 다 없으면 lol.
+        context: 장르별 요청 정보 (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode). 단계 설정으로 옮긴다.
 
     Returns:
         {단계 이름: 결과 파일 경로}. 건너뛴 단계는 None.
 
     Raises:
-        ValueError: 알 수 없는 단계, start 가 until 보다 뒤, stages 와 start/until 을 같이 줌.
+        ValueError: 알 수 없는 단계, start 가 until 보다 뒤, stages 와 start/until 을 같이 줌, 장르에서 못 돌리는 단계.
     """
     if stages is not None:
         if start or until:
@@ -130,7 +140,13 @@ def run_pipeline(
         a = int(start_sec or 0)
         suffix = f"_{a}-{a + int(max_sec)}s" if max_sec else f"_{a}s-"
     work_dir = Path(out_root) / (Path(video).stem + suffix)
+    genre, context = _job(work_dir, genre, context)
+    if stages is None:  # 구간으로 고르면 그 장르 단계만
+        selected = [s for s in selected if s in genres.GENRES[genre]["stages"]]
+    genres.check(genre, selected)
     work_dir.mkdir(parents=True, exist_ok=True)
+    _save_job(work_dir, genre, context)
+    params = genres.stage_params(genre, context, params)
     results: dict[str, Path | None] = {}
     for name in selected:
         if name not in IMPLEMENTED:
@@ -139,7 +155,7 @@ def run_pipeline(
             continue
         log.info("[%s] 시작", name)
         t0 = time.monotonic()
-        results[name] = run_stage(name, video, work_dir, (params or {}).get(name))
+        results[name] = run_stage(name, video, work_dir, params.get(name), genre)
         elapsed = time.monotonic() - t0
         if results[name] is None:  # 결과를 저장하지 않는 실행 (예: translate dry_run)
             log.info("[%s] 끝 %.1f초 (결과 저장 안 함)", name, elapsed)
@@ -147,27 +163,34 @@ def run_pipeline(
         peak_mb = _peak_rss_mb()
         log.info("[%s] 완료 %.1f초, 최대 메모리 %.0fMB → %s", name, elapsed, peak_mb, results[name])
         _append_run_log(work_dir, name, elapsed, peak_mb)
-    log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, (params or {}).get("bundle")))
+    log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, genre))
     return results
 
 
-def write_bundle(work_dir: Path, meta: dict | None = None) -> Path:
-    """analyzer.json 을 다시 만든다. 장르(video_type)에 따라 LoL(pipeline/game/bundle) · 드라마(pipeline/drama/bundle).
+def _job(work_dir: Path, genre: str | None, context: dict | None) -> tuple[str, dict]:
+    """이번 실행의 장르·context. 안 주면 work/job.json 에 저장해 둔 것, 그것도 없으면 lol."""
+    if genre:
+        return genre, context or {}
+    path = work_dir / "work" / "job.json"
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return saved.get("genre") or genres.DEFAULT_GENRE, context if context is not None else saved.get("context") or {}
 
-    meta 는 api 가 단계가 아닌 키 bundle 로 넘기는 {video_type, show, cast}. 받으면 work/bundle.json 에 두고,
-    안 주면(CLI 로 단계 하나만 다시 돌릴 때 등) 저장해 둔 것을 쓴다. 둘 다 없으면 LoL.
-    """
-    path = work_dir / "work" / "bundle.json"
-    if meta:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    elif path.exists():
-        meta = json.loads(path.read_text(encoding="utf-8"))
+
+def _save_job(work_dir: Path, genre: str, context: dict) -> None:
+    path = work_dir / "work" / "job.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"genre": genre, "context": context}, ensure_ascii=False), encoding="utf-8")
+
+
+def write_bundle(work_dir: Path, genre: str | None = None) -> Path:
+    """analyzer.json 을 다시 만든다. 장르에 따라 LoL(pipeline/game/bundle) · 드라마(pipeline/drama/bundle, 헤더는 work/header.json).
+    genre 를 안 주면 work/job.json 의 장르, 없으면 lol."""
+    genre, _ = _job(work_dir, genre, None)
     out = work_dir / "analyzer.json"
-    if (meta or {}).get("video_type") == "drama":
+    if genre == "drama":
         from pipeline.drama import bundle as drama_bundle
 
-        data = drama_bundle.build(work_dir, meta)
+        data = drama_bundle.build(work_dir)
     else:
         from pipeline.game import bundle
 
