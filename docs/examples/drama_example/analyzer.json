@@ -1,5 +1,5 @@
 {
- "schema_version": "3.1.0",
+ "schema_version": "3.2.0",
  "header": {
   "video_id": "example_drama_ep3",
   "genre": "drama",
@@ -92,6 +92,10 @@
    {
     "stage": "characters",
     "elapsed_sec": 95.0
+   },
+   {
+    "stage": "highlights",
+    "elapsed_sec": 18.2
    }
   ],
   "transitions": [
@@ -108,6 +112,38 @@
     "end_sec": 21.4,
     "kind": "dissolve",
     "black": false
+   }
+  ],
+  "highlights": [
+   {
+    "id": "h1",
+    "rank": 1,
+    "start_sec": 0.0,
+    "end_sec": 42.0,
+    "duration_sec": 42.0,
+    "line_ids": [
+     1,
+     6
+    ],
+    "cuts": [
+     "cut-1",
+     "cut-2",
+     "cut-3"
+    ],
+    "characters": [
+     "char-910001",
+     "char-910002",
+     "char-910003"
+    ],
+    "title": "첫 만남",
+    "titles": [
+     "첫 만남",
+     "어색한 인사",
+     "다시 만난 두 사람"
+    ],
+    "reason": "두 주인공이 처음 마주치는 장면이라 회차의 시작을 잘 보여 준다",
+    "source": "llm",
+    "warnings": []
    }
   ],
   "segment_types": {
