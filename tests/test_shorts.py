@@ -111,6 +111,24 @@ class RenderLayoutTest(unittest.TestCase):
         self.assertIn("enable='between(t,4.0,8.0)'", graph)
 
 
+    def test_drama_layout_keeps_whole_frame(self):
+        import tempfile
+        from pipeline.shorts.render import _ffmpeg_cmd, _text_layers
+        segs = [(10.0, 20.0), (30.0, 35.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            texts = _text_layers(segs, ["100일의 거짓말 1화", "가경의 거짓말"],
+                                 [{"start_sec": 12, "end_sec": 14, "lines": ["그게 무슨 말이에요?"]}], Path(tmp), "drama")
+            cmd = _ffmpeg_cmd(Path("v.mp4"), segs, Path("o.mp4"), 23, "veryfast", texts, None, "drama")
+            graph = cmd[cmd.index("-filter_complex") + 1]
+        self.assertNotIn("crop=1180", graph)  # 가운데를 자르지 않음
+        self.assertIn("scale=1080:608", graph)
+        self.assertIn("boxblur", graph)
+        self.assertIn("overlay=0:656", graph)
+        self.assertIn("concat=n=2", graph)
+        self.assertEqual(graph.count("drawtext"), 3)
+        self.assertIn("y=1330", graph)  # 대사 자막은 화면 아래
+
+
 class BgmTest(unittest.TestCase):
     def test_pick_is_stable_and_listing_wins(self):
         import json as _json

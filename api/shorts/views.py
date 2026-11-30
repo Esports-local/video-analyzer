@@ -122,7 +122,7 @@ def _work() -> None:
         try:
             meta = render(video_path(spec.video), _out_path(spec), [s.model_dump() for s in spec.segments],
                           title_lines=spec.title_lines, captions=[c.model_dump() for c in spec.captions],
-                          bgm=bgm.pick(spec.key))
+                          bgm=bgm.pick(spec.key), layout=spec.layout)
             result = ("succeeded", meta, None)
         except Exception as e:  # ffmpeg 실패, 파일 없음 등. 워커는 멈추지 않는다
             log.exception("숏폼 %s 렌더 실패", spec.key)

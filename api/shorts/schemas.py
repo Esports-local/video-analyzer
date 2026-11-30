@@ -24,7 +24,8 @@ class ShortCreate(BaseModel):
     segments: list[Span] = Field(min_length=1)  # 원본 기준, 시간순·겹치지 않게 (개수·길이 제한 없음)
     title: str | None = None                       # 숏폼 이름 (렌더 기록·목록용)
     title_lines: list[str] = Field(default=[], max_length=2)  # 영상 위 제목 (첫 줄 흰색, 둘째 줄 노란색)
-    captions: list[Caption] = []                   # 게임 화면 아래쪽 설명 자막 (원본 기준 시각)
+    captions: list[Caption] = []                   # 화면 아래쪽 자막 (원본 기준 시각). LoL 설명 자막, 드라마 대사
+    layout: Literal["lol", "drama"] = "lol"        # 화면 구성 (pipeline/shorts/render.py LAYOUTS). 12-01 드라마 추가
 
 
 class QueryRequest(BaseModel):
