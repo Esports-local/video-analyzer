@@ -57,7 +57,7 @@ TransNetV2(장면 전환, CPU) · RapidOCR(글자 인식, CPU: 화면 OCR · 화
 
 ## 규칙 요약 (상세는 docs/PLAN.md)
 - 시간은 초 단위 float, 단계 결과 JSON에는 `schema_version`
-- analyzer.json 의 `schema_version` 은 장르별 semver 문자열 (LoL `game/bundle.py`, 드라마 `drama/bundle.py` 의 `SCHEMA_VERSION`). 칸 이름 변경·삭제 = major, 칸 추가 = minor, 값만 바뀜 = patch. 읽는 쪽은 header.genre 를 먼저 보고 버전을 본다
+- analyzer.json 의 `schema_version` 은 장르별 semver 문자열 (LoL `game/bundle.py`, 드라마 `drama/bundle.py` 의 `SCHEMA_VERSION`). 칸 이름 변경·삭제 = major, 칸 추가 = minor, 값만 바뀜 = patch. 읽는 쪽은 header.genre 를 먼저 보고 버전을 본다. 옛 버전은 읽지 않는다: (genre, 현재 major) 가 아니면 오류로 처리하고 분석을 다시 돌려 새로 만든다
 - `work/`: 단계별 중간 결과 (외부 공개 안 함) · `shorts/`: 숏폼 렌더 결과
 - 화면 좌표는 1920x1080 기준 픽셀. 다른 해상도 영상은 그 크기로 맞춰 읽는다
 - 패키지는 `requirements.txt`에 `==` 고정 후 이미지 재빌드 (로컬 가상환경 안 씀)
