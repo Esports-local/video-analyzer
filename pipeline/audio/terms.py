@@ -205,26 +205,41 @@ def correct_lines(lines: list[dict], terms: list[Term], min_score: float = DEFAU
     return out
 
 
+def terms_for(work: Path, terms_extra: list[dict] | None = None) -> list[Term] | None:
+    """장르별 교정 사전. 교정하지 않을 때는 None. 장르는 work/job.json (없으면 lol), header 는 work/header.json.
+
+    lol:   header(경기 정보)가 있고 error 가 없을 때만. terms_extra 는 리그 전체 선수·팀 사전이라 header 선수로
+           걸러야 하므로, header 가 없으면 교정하지 않는다 (다른 팀 선수 이름으로 잘못 고치지 않게).
+    drama: 드라마 header 의 배역·배우 이름(pipeline/drama/header.terms) + terms_extra. header 없이도 된다.
+    header 모양이 장르와 맞지 않으면(장르를 바꿔 다시 올렸는데 header 를 안 돌림) 쓰지 않는다.
+    """
+    job, path = work / "job.json", work / "header.json"
+    genre = (json.loads(job.read_text(encoding="utf-8")).get("genre") if job.exists() else None) or "lol"
+    header = (json.loads(path.read_text(encoding="utf-8")).get("result") if path.exists() else None) or {}
+    if genre == "drama":
+        from pipeline.drama.header import terms as drama_terms
+
+        extra = list(terms_extra or []) + (drama_terms(header) if "show" in header else [])
+        return build_terms(None, extra) if extra else None
+    if not header or header.get("error") or "show" in header:
+        return None
+    return build_terms(header, terms_extra or [])
+
+
 def main() -> None:
     """python -m pipeline.audio.terms outputs/<영상>/work [terms_extra.json]
     terms_extra 는 파일로 주거나, 없으면 asr.json 을 만들 때 쓴 설정(params.terms_extra)을 그대로 쓴다."""
     work = Path(sys.argv[1])
     asr_path = work / "asr.json"
     data = json.loads(asr_path.read_text(encoding="utf-8"))
-    header_path = work / "header.json"  # 드라마는 header 없이 terms_extra 만
-    header = json.loads(header_path.read_text(encoding="utf-8")).get("result") if header_path.exists() else None
-    if header and "show" in header:  # 드라마 header: 배역·배우 이름
-        from pipeline.drama.header import terms as drama_terms
-
-        extra_drama, header = drama_terms(header), None
-    else:
-        extra_drama = []
     if len(sys.argv) > 2:
         extra = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
         data.setdefault("params", {})["terms_extra"] = extra
     else:
         extra = (data.get("params") or {}).get("terms_extra") or []
-    terms = build_terms(header, list(extra) + extra_drama)
+    terms = terms_for(work, extra)
+    if terms is None:
+        sys.exit("교정 사전이 없습니다 (LoL 은 header.json 경기 정보가 있어야 합니다)")
     data["result"]["lines"] = correct_lines(data["result"]["lines"], terms)
     asr_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     for ln in data["result"]["lines"]:

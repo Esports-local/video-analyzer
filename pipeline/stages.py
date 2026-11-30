@@ -140,11 +140,15 @@ def run_pipeline(
         a = int(start_sec or 0)
         suffix = f"_{a}-{a + int(max_sec)}s" if max_sec else f"_{a}s-"
     work_dir = Path(out_root) / (Path(video).stem + suffix)
+    saved_genre = _job(work_dir, None, None)[0] if (work_dir / "work" / "job.json").exists() else None
     genre, context = _job(work_dir, genre, context)
     if stages is None:  # 구간으로 고르면 그 장르 단계만
         selected = [s for s in selected if s in genres.GENRES[genre]["stages"]]
     genres.check(genre, selected)
     work_dir.mkdir(parents=True, exist_ok=True)
+    if saved_genre and saved_genre != genre:  # 장르를 바꿔 다시 돌림: 예전 장르의 header(경기 정보·작품)는 섞이지 않게 지운다
+        (work_dir / "work" / "header.json").unlink(missing_ok=True)
+        log.info("장르가 %s → %s 로 바뀌어 예전 header.json 을 지움", saved_genre, genre)
     _save_job(work_dir, genre, context)
     params = genres.stage_params(genre, context, params)
     results: dict[str, Path | None] = {}
@@ -168,12 +172,14 @@ def run_pipeline(
 
 
 def _job(work_dir: Path, genre: str | None, context: dict | None) -> tuple[str, dict]:
-    """이번 실행의 장르·context. 안 주면 work/job.json 에 저장해 둔 것, 그것도 없으면 lol."""
-    if genre:
-        return genre, context or {}
+    """이번 실행의 장르·context. 안 주면 work/job.json 에 저장해 둔 것, 그것도 없으면 lol.
+    장르만 주고 context 를 안 주면, 저장된 장르와 같을 때 저장된 context 를 쓴다 (CLI --genre 만 줘도 작품 이름이 안 지워지게)."""
     path = work_dir / "work" / "job.json"
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    return saved.get("genre") or genres.DEFAULT_GENRE, context if context is not None else saved.get("context") or {}
+    genre = genre or saved.get("genre") or genres.DEFAULT_GENRE
+    if context is None:
+        context = saved.get("context") or {} if saved.get("genre") == genre else {}
+    return genre, context
 
 
 def _save_job(work_dir: Path, genre: str, context: dict) -> None:

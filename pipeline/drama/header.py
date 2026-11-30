@@ -35,15 +35,14 @@ DEFAULT_PARAMS = {"tmdb_query": None, "episode": None, "interval_sec": 1.0}
 
 
 def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
-    """드라마 header 단계를 실행한다.
-
-    Raises:
-        ValueError: tmdb_query 가 없음.
-    """
+    """드라마 header 단계를 실행한다. 작품 이름(tmdb_query)이 없거나 TMDB 를 못 쓰면 error 만 남기고 계속한다
+    (뒤 단계는 얼굴 묶기·받아쓰기만)."""
     p = {**DEFAULT_PARAMS, **(params or {})}
-    if not p["tmdb_query"]:
-        raise ValueError("드라마 header 단계는 tmdb_query(작품 이름) 가 필요합니다")
     show = {"query": p["tmdb_query"], "episode": p["episode"]}
+    if not p["tmdb_query"]:
+        log.warning("[header] 작품 이름(tmdb_query)이 없어 TMDB 를 건너뜀")
+        result = DramaHeaderResult(show=show, error="작품 이름(tmdb_query)이 없습니다")
+        return save_stage(work_dir, "header", result, {k: v for k, v in p.items() if k != "interval_sec"})
     try:
         client = Tmdb(p["interval_sec"])
         found = client.find_show(p["tmdb_query"])
@@ -91,7 +90,10 @@ class Tmdb:
             self.last = time.monotonic()
         if resp.status_code != 200:
             raise TmdbError(f"TMDB 오류 {resp.status_code}")
-        return resp.json()
+        try:
+            return resp.json()
+        except ValueError as e:  # 200 인데 JSON 이 아님 (프록시 HTML 페이지 등)
+            raise TmdbError("TMDB 응답이 JSON 이 아닙니다") from e
 
     def find_show(self, query: str) -> dict | None:
         """드라마(TV) 검색 첫 결과 {tmdb_id, name}."""

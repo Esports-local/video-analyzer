@@ -17,7 +17,6 @@
 출력: work/asr.json
 """
 
-import json
 import logging
 import os
 import wave
@@ -26,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pipeline.io import load_stage, save_stage, skip_spans, stage_path
+from pipeline.io import load_stage, save_stage, skip_spans
 from pipeline.schema import AsrResult, Line, PreprocessResult
 
 DEFAULT_PARAMS = {
@@ -97,24 +96,15 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
 
 
 def fix_terms(work_dir: Path, lines: list[Line], p: dict) -> list[Line]:
-    """header 단어(챔피언·스킬·밴 + terms_extra)로 고유명사를 고친다. 원문은 raw, 바꾼 내역은 fixes.
-    드라마 header(작품·출연진)면 배역·배우 한국어 이름(pipeline/drama/header.terms)을 terms_extra 로 쓴다."""
-    from pipeline.audio.terms import build_terms, correct_lines
+    """고유명사를 고친다 (사전은 장르별 terms.terms_for: LoL 은 header 경기 단어 + terms_extra, 드라마는 배역·배우 이름).
+    원문은 raw, 바꾼 내역은 fixes."""
+    from pipeline.audio.terms import correct_lines, terms_for
 
-    path = stage_path(work_dir, "header")
-    header = json.loads(path.read_text(encoding="utf-8")).get("result") if path.exists() else None
-    extra = list(p["terms_extra"])
-    if header and "show" in header:  # 드라마 header: 경기 단어 대신 배역·배우 이름
-        from pipeline.drama.header import terms as drama_terms
-
-        extra += drama_terms(header)
-        header = None
-    if not header or header.get("error"):
-        header = None
-        if not extra:
-            log.info("asr: header·terms_extra 가 없어 고유명사 교정을 건너뜀")
-            return lines
-    fixed = correct_lines([ln.model_dump() for ln in lines], build_terms(header, extra), p["terms_min_score"])
+    terms = terms_for(work_dir / "work", p["terms_extra"])
+    if terms is None:
+        log.info("asr: 교정 사전이 없어 고유명사 교정을 건너뜀 (LoL 은 경기 정보 header 가 있어야 함)")
+        return lines
+    fixed = correct_lines([ln.model_dump() for ln in lines], terms, p["terms_min_score"])
     log.info("asr: 고유명사 교정 %d곳", sum(len(ln.get("fixes", [])) for ln in fixed))
     return [Line(**ln) for ln in fixed]
 

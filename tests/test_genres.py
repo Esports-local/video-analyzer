@@ -105,5 +105,72 @@ class DramaHeaderTest(unittest.TestCase):
                 self.assertTrue(all(isinstance(v, list) and len(v) == 2 for v in entry["cast"].values()), show)
 
 
+
+def _write(work: Path, **files):
+    work.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        (work / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+class TermsForTest(unittest.TestCase):
+    """장르별 교정 사전 (코드 리뷰 1·3번): LoL 은 경기 정보가 있어야, 드라마는 배역 이름, header 모양이 장르와 다르면 안 씀."""
+
+    LOL_HEADER = {"result": {"players": [{"side": "blue", "role": "top", "name": "Kiin", "champion": {"ko": "럼블", "skills": {}}}]}}
+    DRAMA_HEADER = {"result": {"show": {"tmdb_id": 9}, "cast": [{"actor": "김유정", "role": "이가경"}]}}
+    EXTRA = [{"text": "기인", "kind": "player", "name": "Kiin"}, {"text": "룰러", "kind": "player", "name": "Ruler"}]
+
+    def terms(self, genre, header=None, extra=None):
+        from pipeline.audio.terms import terms_for
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            _write(work, job={"genre": genre, "context": {}}, **({"header": header} if header else {}))
+            out = terms_for(work, extra)
+        return None if out is None else sorted(t.text for t in out)
+
+    def test_lol(self):
+        self.assertIsNone(self.terms("lol", None, self.EXTRA))  # 경기 정보 없으면 리그 전체 사전으로 고치지 않음
+        self.assertEqual(self.terms("lol", self.LOL_HEADER, self.EXTRA), ["기인", "럼블"])  # 이 경기 선수만
+        self.assertIsNone(self.terms("lol", self.DRAMA_HEADER, self.EXTRA))  # 예전 드라마 header 는 안 씀
+
+    def test_drama(self):
+        self.assertEqual(self.terms("drama", self.DRAMA_HEADER), ["김유정", "이가경"])
+        self.assertIsNone(self.terms("drama", self.LOL_HEADER))  # 예전 LoL header 는 안 씀, 사전이 비면 건너뜀
+
+
+class JobStateTest(unittest.TestCase):
+    """장르·context 저장 (코드 리뷰 3·5·6번)."""
+
+    def test_genre_change_drops_old_header_and_missing_title_keeps_going(self):
+        from pipeline.stages import run_pipeline
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict("os.environ", {}, clear=True):
+            work = Path(tmp) / "ep1" / "work"
+            _write(work, job={"genre": "lol", "context": {"match": 1, "set": 1}}, header=TermsForTest.LOL_HEADER)
+            run_pipeline(Path(tmp) / "ep1.mp4", tmp, stages=["header"], genre="drama", context={})  # 작품 이름 없음
+            header = json.loads((work / "header.json").read_text())["result"]
+            job = json.loads((work / "job.json").read_text())
+            analyzer = json.loads((work.parent / "analyzer.json").read_text())
+        self.assertIn("tmdb_query", header["error"])  # 멈추지 않고 error 만 (LoL header 는 지워지고 새로 만듦)
+        self.assertNotIn("players", header)
+        self.assertEqual(job, {"genre": "drama", "context": {}})
+        self.assertEqual(analyzer["header"]["video_type"], "drama")
+
+    def test_genre_only_keeps_saved_context(self):
+        from pipeline.stages import _job
+        with tempfile.TemporaryDirectory() as tmp:
+            _write(Path(tmp) / "work", job={"genre": "drama", "context": {"tmdb_query": "작품"}})
+            self.assertEqual(_job(Path(tmp), "drama", None), ("drama", {"tmdb_query": "작품"}))
+            self.assertEqual(_job(Path(tmp), "lol", None), ("lol", {}))  # 장르가 바뀌면 저장된 context 는 안 씀
+            self.assertEqual(_job(Path(tmp), None, None), ("drama", {"tmdb_query": "작품"}))
+
+
+class TmdbBadResponseTest(unittest.TestCase):
+    def test_non_json_is_error(self):  # 코드 리뷰 8번
+        bad = mock.Mock(status_code=200, json=mock.Mock(side_effect=ValueError("not json")))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict("os.environ", {"TMDB_ACCESS_TOKEN": "t"}), \
+             mock.patch.object(drama_header.httpx, "get", return_value=bad):
+            out = json.loads(drama_header.run(Path("ep1.mp4"), Path(tmp), {"tmdb_query": "작품"}).read_text())
+        self.assertIn("JSON", out["result"]["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
