@@ -32,7 +32,7 @@ ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 vid
 
 끝나면 `outputs/<영상>/analyzer.json`(시간순 트리)으로 묶는다. LLM 은 shorts 순위·제목과 모음 요청 글 해석(`pipeline/shorts/query.py`)에만 쓴다.
 
-숏폼 렌더(`pipeline/shorts/render.py`)는 단계가 아니라 요청마다: 고른 구간 → 1080x1920 mp4 (위 제목, 가운데 중계 화면, 설명 자막, BGM) → `outputs/<영상>/shorts/<key>.mp4`.
+숏폼 렌더(`pipeline/shorts/render.py`)는 단계가 아니라 요청마다: 고른 구간 → 1080x1920 mp4 (위 제목, 가운데 화면, 자막. 원본 소리 그대로) → `outputs/<영상>/shorts/<key>.mp4`.
 
 화면 좌표(1920x1080 기준)는 레이아웃 파일 하나에: `configs/lol/lck_2026.json`(LCK, 화면 종류 규칙·킬 피드 포함) · `worlds_2026.json`. header 리그로 `layouts.json`에서 고른다.
 

@@ -118,7 +118,7 @@ class RenderLayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             texts = _text_layers(segs, ["100일의 거짓말 1화", "가경의 거짓말"],
                                  [{"start_sec": 12, "end_sec": 14, "lines": ["그게 무슨 말이에요?"]}], Path(tmp), "drama")
-            cmd = _ffmpeg_cmd(Path("v.mp4"), segs, Path("o.mp4"), 23, "veryfast", texts, None, "drama")
+            cmd = _ffmpeg_cmd(Path("v.mp4"), segs, Path("o.mp4"), 23, "veryfast", texts, "drama")
             graph = cmd[cmd.index("-filter_complex") + 1]
         self.assertNotIn("crop=1180", graph)  # 가운데를 자르지 않음
         self.assertIn("scale=1080:608", graph)
@@ -128,29 +128,8 @@ class RenderLayoutTest(unittest.TestCase):
         self.assertEqual(graph.count("drawtext"), 3)
         self.assertIn("y=1330", graph)  # 대사 자막은 화면 아래
 
-
-class BgmTest(unittest.TestCase):
-    def test_pick_is_stable_and_listing_wins(self):
-        import json as _json
-        import tempfile
-        from pipeline.shorts import bgm
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            self.assertIsNone(bgm.pick("sabc", root))  # 곡 없음 → BGM 없이
-            for n in ("a.mp3", "b.mp3", "c.txt"):
-                (root / n).write_bytes(b"x")
-            self.assertEqual([Path(t["file"]).name for t in bgm.tracks(root)], ["a.mp3", "b.mp3"])
-            self.assertEqual(bgm.pick("sabc", root), bgm.pick("sabc", root))
-            (root / "bgm.json").write_text(_json.dumps([{"file": "b.mp3", "title": "B", "attribution": "B by X"},
-                                                        {"file": "없는.mp3", "title": "?"}]), encoding="utf-8")
-            self.assertEqual([t["title"] for t in bgm.tracks(root)], ["B"])  # 목록에 있고 파일이 있는 것만
-
-    def test_command_mixes_bgm_under_voice(self):
+    def test_audio_is_original_only(self):
         from pipeline.shorts.render import _ffmpeg_cmd
-        cmd = _ffmpeg_cmd(Path("v.mp4"), [(0.0, 10.0)], Path("o.mp4"), 23, "veryfast", [], "/b/song.mp3")
-        graph = cmd[cmd.index("-filter_complex") + 1]
-        self.assertIn("-stream_loop", cmd)
-        self.assertIn("sidechaincompress", graph)
-        self.assertIn("[aout]", cmd)
-        plain = _ffmpeg_cmd(Path("v.mp4"), [(0.0, 10.0)], Path("o.mp4"), 23, "veryfast", [])
-        self.assertIn("[ca]", plain)
+        cmd = _ffmpeg_cmd(Path("v.mp4"), [(0.0, 10.0)], Path("o.mp4"), 23, "veryfast", [])
+        self.assertEqual(cmd[cmd.index("-map", cmd.index("[vout]")) + 1], "[ca]")  # BGM 없이 원본 소리 (12-01 뺌)
+        self.assertNotIn("-stream_loop", cmd)

@@ -52,4 +52,3 @@ class ShortState(BaseModel):
     attempts: int = 0             # 이 서버에서 렌더를 시도한 횟수
     queue_position: int | None = None  # queued 일 때 앞에 남은 작업 수
     error: str | None = None
-    bgm: dict | None = None       # 깐 BGM {title, source, license, attribution} (succeeded, 곡이 있었을 때)

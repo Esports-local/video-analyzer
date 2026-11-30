@@ -7,7 +7,7 @@
 - drama (12-01): 원본 16:9 화면 전체를 1080x608 로 가운데(y=656)에 두고, 위아래는 같은 화면을 크게 흐리고 어둡게 깐다
   (인물이 옆에 있어도 잘리지 않게). 화면 아래(y=1330~)에 대사 자막 1~2줄
 글자는 나눔스퀘어 Bold + 검은 테두리. 구간이 여러 개면 순서대로 이어 붙이고, 자막 시각은 이어 붙인 영상 기준으로 옮긴다.
-BGM(bgm.pick 으로 고른 곡)이 있으면 반복해 깔고, 해설(중계 소리)이 나오면 자동으로 줄인다 (sidechaincompress), 끝 1초는 줄여 끝냄.
+소리는 원본 그대로 (BGM 은 12-01 뺐다, git 기록에 있음).
 
 결과는 임시 파일에 쓴 뒤 이름을 바꿔, 중간에 실패해도 반쯤 쓴 파일이 결과로 보이지 않게 한다.
 """
@@ -34,11 +34,10 @@ LAYOUTS = {
               "frame_w": 1080, "frame_h": 608, "frame_y": 656, "blur": 28, "dim": -0.25},
 }
 BORDER_W = 6             # 글자 검은 테두리 두께
-BGM_VOLUME = 0.25        # 해설이 없을 때 BGM 크기 (원음 대비)
 
 
 def render(video: Path, out_path: Path, segments: list[dict], crf: int = 18, preset: str = "medium",
-           title_lines: list[str] | None = None, captions: list[dict] | None = None, bgm: dict | None = None,
+           title_lines: list[str] | None = None, captions: list[dict] | None = None,
            layout: str = "lol") -> dict:
     """구간들을 세로 숏폼 mp4 하나로 렌더한다.
 
@@ -48,11 +47,10 @@ def render(video: Path, out_path: Path, segments: list[dict], crf: int = 18, pre
         segments: [{start_sec, end_sec}] 원본 기준, 시간순·겹치지 않게.
         title_lines: 위 제목 0~2줄.
         captions: [{start_sec, end_sec, lines: [1~2줄]}] 원본 기준. 구간 밖 부분은 빠진다.
-        bgm: 깔 곡 {file, title, source, license, attribution} (bgm.pick). 없으면 중계 소리만.
         layout: 화면 구성 lol | drama (LAYOUTS).
 
     Returns:
-        렌더 기록 {duration_sec, render_sec, size_bytes, segments, bgm}.
+        렌더 기록 {duration_sec, render_sec, size_bytes, segments, layout}.
 
     Raises:
         ValueError: 구간이 비었거나 순서가 틀림. (길이·개수 제한은 없다, 11-23)
@@ -65,7 +63,7 @@ def render(video: Path, out_path: Path, segments: list[dict], crf: int = 18, pre
     part = out_path.with_name(f".{out_path.stem}.part.mp4")  # 같은 폴더에 써야 이름 바꾸기가 한 번에 된다
     with tempfile.TemporaryDirectory() as tmp:
         texts = _text_layers(segs, title_lines or [], captions or [], Path(tmp), layout)
-        res = subprocess.run(_ffmpeg_cmd(video, segs, part, crf, preset, texts, (bgm or {}).get("file"), layout),
+        res = subprocess.run(_ffmpeg_cmd(video, segs, part, crf, preset, texts, layout),
                              capture_output=True, text=True)
     if res.returncode != 0:
         part.unlink(missing_ok=True)
@@ -74,7 +72,7 @@ def render(video: Path, out_path: Path, segments: list[dict], crf: int = 18, pre
     part.replace(out_path)
     meta = {"duration_sec": round(total, 2), "render_sec": round(time.monotonic() - t0, 2),
             "size_bytes": out_path.stat().st_size, "segments": [{"start_sec": s, "end_sec": e} for s, e in segs],
-            "bgm": {k: v for k, v in bgm.items() if k != "file"} if bgm else None, "layout": layout}
+            "layout": layout}
     out_path.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     log.info("숏폼 %s: %.1f초 영상, 렌더 %.1f초", out_path.name, total, meta["render_sec"])
     return meta
@@ -129,14 +127,12 @@ def _text_layers(segs, title_lines: list[str], captions: list[dict], tmp: Path, 
 
 
 def _ffmpeg_cmd(video: Path, segs: list[tuple[float, float]], out: Path, crf: int, preset: str,
-                texts: list[dict] | None = None, bgm_file: str | None = None, layout: str = "lol") -> list[str]:
+                texts: list[dict] | None = None, layout: str = "lol") -> list[str]:
     """구간마다 입력을 하나씩 열고(-ss/-to 로 빠르게 찾기), 화면 구성(layout)대로 9:16 화면을 만들어 이어 붙이고 글자를 쓴다.
     lol: 가운데를 잘라 검은 화면에 얹음. drama: 화면 전체 + 흐린 배경."""
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     for s, e in segs:
         cmd += ["-ss", f"{s:.3f}", "-to", f"{e:.3f}", "-i", str(video)]
-    if bgm_file:
-        cmd += ["-stream_loop", "-1", "-i", str(bgm_file)]
     cx, cy, cw, ch = CROP
     parts, concat_in = [], ""
     lay = LAYOUTS[layout]
@@ -161,17 +157,7 @@ def _ffmpeg_cmd(video: Path, segs: list[tuple[float, float]], out: Path, crf: in
         graph += (f",drawtext=fontfile={FONT}:textfile='{t['file']}':fontsize={t['size']}:fontcolor={t['color']}"
                   f":borderw={BORDER_W}:bordercolor=black:x=(w-text_w)/2:y={t['y']}{enable}")
     graph += ",format=yuv420p[vout]"
-    audio = "[ca]"
-    if bgm_file:
-        total = sum(e - s for s, e in segs)
-        n = len(segs)
-        graph += (f";[ca]asplit=2[voice][sc];[{n}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                  f"volume={BGM_VOLUME},atrim=0:{total:.3f},asetpts=N/SR/TB[bg];"
-                  f"[bg][sc]sidechaincompress=threshold=0.03:ratio=10:attack=20:release=500[bgd];"
-                  f"[voice][bgd]amix=inputs=2:duration=first:normalize=0,"
-                  f"afade=t=out:st={max(0.0, total - 1):.3f}:d=1[aout]")
-        audio = "[aout]"
-    cmd += ["-filter_complex", graph, "-map", "[vout]", "-map", audio,
+    cmd += ["-filter_complex", graph, "-map", "[vout]", "-map", "[ca]",
             "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart", str(out)]
     return cmd
