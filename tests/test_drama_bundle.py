@@ -1,0 +1,88 @@
+"""드라마 analyzer.json (pipeline/drama/bundle.py) 과 장르별 묶음 고르기 (stages.write_bundle)."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from pipeline.drama import bundle
+from pipeline.stages import write_bundle
+
+
+def stage(work, name, result):
+    (work / f"{name}.json").write_text(json.dumps({"stage": name, "result": result}, ensure_ascii=False), encoding="utf-8")
+
+
+META = {"video_type": "drama", "show": {"tmdb_id": 9, "name": "작품", "episode": 1},
+        "cast": [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}]}
+
+
+def make(root: Path):
+    work = root / "work"
+    work.mkdir(parents=True)
+    stage(work, "preprocess", {"duration_sec": 30, "range_start_sec": 0})
+    stage(work, "segments", {
+        "transitions": [{"id": 1, "kind": "cut"}, {"id": 2, "kind": "dissolve"}],
+        "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None},
+                     {"id": 2, "start_sec": 10, "end_sec": 19.5, "transition_in": 1},
+                     {"id": 3, "start_sec": 20, "end_sec": 30, "transition_in": 2}]})
+    stage(work, "asr", {"lines": [
+        {"id": 1, "start_sec": 2, "end_sec": 4, "text": "안녕", "language": "ko", "raw": None, "fixes": []},
+        {"id": 2, "start_sec": 19.7, "end_sec": 21, "text": "こんにちは", "language": "ja"}]})  # 전환 구간 → 앞 장면
+    stage(work, "characters", {"faces": [
+        {"id": "F1", "tmdb_person_id": None, "score": 0.1, "scene_count": 3, "segment_ids": [1, 2, 3]},  # 단역
+        {"id": "F2", "tmdb_person_id": 10, "score": 0.6, "scene_count": 2, "segment_ids": [1, 3],
+         "best_time_sec": 5.0, "thumb_url": "data:x", "count": 9}]})
+
+
+class DramaBundleTest(unittest.TestCase):
+    def test_header_and_body(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            d = bundle.build(root, META)
+        h = d["header"]
+        self.assertEqual((h["video_type"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
+        self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0}])  # 사진 주소는 안 넣음
+        self.assertEqual([c["id"] for c in h["characters"]], ["F2"])  # 배우를 못 맞춘 F1 은 빠짐
+        self.assertNotIn("count", h["characters"][0])
+        cuts = d["segments"]
+        self.assertEqual([c["id"] for c in cuts], ["cut-1", "cut-2", "cut-3"])
+        self.assertEqual([c["fields"]["transition_in"] for c in cuts], [None, "cut", "dissolve"])
+        self.assertEqual([[ln["id"] for ln in c["fields"]["lines"]] for c in cuts], [[1], [2], []])
+        self.assertEqual(cuts[1]["fields"]["lines"][0]["language"], "ja")
+        self.assertEqual([c["fields"]["characters"] for c in cuts], [["F2"], [], ["F2"]])
+
+    def test_no_meta_no_segments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            (root / "work").mkdir(parents=True)
+            stage(root / "work", "preprocess", {"duration_sec": 30})
+            d = bundle.build(root)
+        self.assertEqual((d["header"]["show"], d["header"]["cast"]), ({}, []))
+        self.assertEqual(len(d["segments"]), 1)  # 장면 나누기 전이면 영상 전체 한 장면
+
+
+class WriteBundleTest(unittest.TestCase):
+    def test_drama_meta_saved_and_reused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            write_bundle(root, META)
+            self.assertEqual(json.loads((root / "analyzer.json").read_text())["header"]["video_type"], "drama")
+            write_bundle(root)  # CLI 로 단계 하나만 다시 돌린 경우: 저장해 둔 meta 를 쓴다
+            d = json.loads((root / "analyzer.json").read_text())
+        self.assertEqual((d["header"]["video_type"], d["header"]["show"]["episode"]), ("drama", 1))
+
+    def test_default_is_lol(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "g1"
+            (root / "work").mkdir(parents=True)
+            stage(root / "work", "preprocess", {"duration_sec": 30})
+            write_bundle(root)
+            d = json.loads((root / "analyzer.json").read_text())
+        self.assertEqual(d["header"]["video_type"], "lol")
+
+
+if __name__ == "__main__":
+    unittest.main()

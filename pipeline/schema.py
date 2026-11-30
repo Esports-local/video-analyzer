@@ -116,7 +116,7 @@ class SegmentsResult(BaseModel):
 # ---------------------------------------------------------------- characters (드라마 등장인물, pipeline/drama/characters.py)
 
 class CharacterFace(BaseModel):
-    """영상 안에서 같은 사람으로 묶인 얼굴 하나 (F1, F2 … 얼굴 수가 많은 순). 라벨은 영상마다 새로 붙는다."""
+    """영상 안의 한 사람 (F1, F2 …: 배우를 맞춘 사람 먼저 얼굴 수 많은 순, 못 맞춘 군집은 그 뒤). 라벨은 영상마다 새로 붙는다."""
 
     id: str                          # F1
     count: int                       # 검출된 얼굴 수
@@ -127,13 +127,14 @@ class CharacterFace(BaseModel):
     thumb_url: str | None = None     # 대표 얼굴 썸네일 (data:image/jpeg;base64, 파일 서버가 없어 결과에 넣음)
     tmdb_person_id: int | None = None  # 맞춘 배우 (설정 cast 가 있고 score 가 min_match 이상일 때)
     score: float | None = None       # 가장 닮은 배우 사진과의 코사인 유사도 (ArcFace, 같은 사람이면 보통 0.3~0.6)
+    clusters: int = 1                # 합친 군집 수 (같은 배우로 맞춘 군집은 한 사람으로 합친다)
 
 
 class CharactersResult(BaseModel):
     sample_fps: float
     detections: int                  # 거른 뒤 남은 얼굴 수 (군집에 못 든 것 포함)
     faces: list[CharacterFace] = []
-    cast: dict[str, int] = {}        # 배우 사진 {given: 받은 수, embedded: 얼굴을 찾은 수}
+    cast: dict[str, int] = {}        # 배우 사진 {given: 받은 수, embedded: 얼굴을 찾은 수, downloaded: 이번에 새로 받은 수}
 
 
 # ---------------------------------------------------------------- roi_ocr (중계 화면 고정 영역 OCR)

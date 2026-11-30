@@ -147,10 +147,33 @@ def run_pipeline(
         peak_mb = _peak_rss_mb()
         log.info("[%s] 완료 %.1f초, 최대 메모리 %.0fMB → %s", name, elapsed, peak_mb, results[name])
         _append_run_log(work_dir, name, elapsed, peak_mb)
-    from pipeline.game import bundle
-
-    log.info("단계 결과 묶음 (시간순 트리) → %s", bundle.write(work_dir))
+    log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, (params or {}).get("bundle")))
     return results
+
+
+def write_bundle(work_dir: Path, meta: dict | None = None) -> Path:
+    """analyzer.json 을 다시 만든다. 장르(video_type)에 따라 LoL(pipeline/game/bundle) · 드라마(pipeline/drama/bundle).
+
+    meta 는 api 가 단계가 아닌 키 bundle 로 넘기는 {video_type, show, cast}. 받으면 work/bundle.json 에 두고,
+    안 주면(CLI 로 단계 하나만 다시 돌릴 때 등) 저장해 둔 것을 쓴다. 둘 다 없으면 LoL.
+    """
+    path = work_dir / "work" / "bundle.json"
+    if meta:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    elif path.exists():
+        meta = json.loads(path.read_text(encoding="utf-8"))
+    out = work_dir / "analyzer.json"
+    if (meta or {}).get("video_type") == "drama":
+        from pipeline.drama import bundle as drama_bundle
+
+        data = drama_bundle.build(work_dir, meta)
+    else:
+        from pipeline.game import bundle
+
+        data = bundle.build(work_dir)
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
 
 
 def _peak_rss_mb() -> float:

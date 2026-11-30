@@ -46,6 +46,18 @@ def face(emb, score=0.9, box=(100, 100, 200, 220)):
     return SimpleNamespace(bbox=np.array(box, np.float32), det_score=score, normed_embedding=emb)
 
 
+class MergeTest(unittest.TestCase):
+    def test_same_actor_merged_and_relabeled(self):
+        groups = [([0, 1, 2, 3, 4], None, 0.15),   # 얼굴은 가장 많지만 못 맞춤 → 뒤로
+                  ([5, 6, 7], 10, 0.6),
+                  ([8, 9], 20, 0.5),
+                  ([10, 11], 10, 0.35)]           # 10 이 두 군집으로 갈라짐 → 합침
+        out = characters.merge_by_person(groups)
+        self.assertEqual([(len(i), p, s, c) for i, p, s, c in out],
+                         [(5, 10, 0.6, 2), (2, 20, 0.5, 1), (5, None, 0.15, 1)])
+        self.assertEqual(sorted(out[0][0]), [5, 6, 7, 10, 11])
+
+
 class RunTest(unittest.TestCase):
     def test_result_shape_with_cast(self):
         segs = [Segment(id=1, start_sec=0.0, end_sec=3.0), Segment(id=2, start_sec=3.5, end_sec=10.0)]
@@ -74,16 +86,20 @@ class RunTest(unittest.TestCase):
             with mock.patch.object(characters, "load_model", return_value=App()), \
                  mock.patch.object(characters, "frame_size", return_value=(1920, 1080)), \
                  mock.patch.object(characters.media, "iter_frames", frames_iter), \
-                 mock.patch.object(characters, "photo_embedding", side_effect=lambda app, url: photos[url]), \
+                 mock.patch.object(characters, "photo_embedding", side_effect=lambda app, url: photos[url]) as dl, \
                  mock.patch.object(characters, "crop_thumb", return_value="data:image/jpeg;base64,xx"), \
                  mock.patch.object(characters.time, "sleep"):
-                path = characters.run(Path("v.mp4"), work, {"sample_fps": 1.0, "cast": cast})
-            out = json.loads(path.read_text())
-            cache = json.loads((work / "work" / "characters_cast.json").read_text())
+                params = {"sample_fps": 1.0, "cast": cast, "photo_cache": str(work / "shared" / "cast_photos.json")}
+                path = characters.run(Path("v.mp4"), work, params)
+                out = json.loads(path.read_text())
+                again = json.loads(characters.run(Path("v.mp4"), work, params).read_text())  # 다른 회차처럼 같은 캐시로 한 번 더
+            cache = json.loads((work / "shared" / "cast_photos.json").read_text())
 
         r = out["result"]
-        self.assertEqual(r["cast"], {"given": 2, "embedded": 1})
-        self.assertEqual(len(cache), 2)  # 다시 돌릴 때 같은 주소는 안 받음
+        self.assertEqual(r["cast"], {"given": 2, "embedded": 1, "downloaded": 2})
+        self.assertEqual(len(cache), 2)
+        self.assertEqual(again["result"]["cast"]["downloaded"], 0)  # 같은 주소는 다시 안 받음 (얼굴 없는 사진도)
+        self.assertEqual(dl.call_count, 2)
         f1, f2 = r["faces"]
         self.assertEqual((f1["id"], f1["count"], f1["segment_ids"], f1["scene_count"]), ("F1", 4, [1, 2], 2))
         self.assertEqual((f1["tmdb_person_id"], f1["best_time_sec"], f1["thumb_url"]), (10, 2.0, "data:image/jpeg;base64,xx"))

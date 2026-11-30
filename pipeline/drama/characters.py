@@ -8,7 +8,9 @@
    얼굴 수 < min_cluster_size 인 군집은 버린다. 라벨은 얼굴 수가 많은 순서로 F1, F2 …
 4. 설정 cast([{tmdb_person_id, photo_url}], api 가 TMDB 출연진을 넘김)가 있으면 배우 사진을 받아(1초에 한 장)
    얼굴 임베딩을 만들고, 군집 중심과 가장 닮은 배우를 붙인다 (score ≥ min_match 일 때만). 받은 사진 임베딩은
-   work/characters_cast.json 에 두고 다시 돌릴 때 같은 주소는 받지 않는다.
+   회차끼리 같이 쓰는 캐시(기본 outputs/_cache/cast_photos.json, 사진 주소 기준)에 두고, 같은 드라마의 다른 회차나
+   다시 돌릴 때 같은 주소는 받지 않는다 (새로 추가된 배우 사진만 받음). 못 맞춘 얼굴도 결과에는 남기고 거르기는 api 가 한다.
+   같은 배우로 맞춘 군집은 한 사람으로 합치고(merge_by_person), 라벨은 사람 기준으로 다시 붙인다 (배우를 맞춘 사람 먼저).
 5. 군집마다 대표 얼굴(검출 점수 가장 높은) 썸네일을 data URI(jpeg)로 결과에 넣는다 (얼굴 이미지 파일 서버가 없어서).
 
 입력: work/segments.json. 출력: work/characters.json (CharactersResult). api 가 drama.Face 로 옮긴다 (23·24번).
@@ -39,9 +41,10 @@ DEFAULT_PARAMS = {
     "cluster_threshold": 0.45,   # 같은 사람으로 볼 코사인 유사도
     "min_cluster_size": 3,       # 얼굴 수가 이보다 적은 군집은 버림 (지나가는 사람)
     "cast": [],                  # 배우 사진 [{tmdb_person_id, photo_url}] (api 가 TMDB 출연진을 넘긴다)
-    "min_match": 0.3,            # 배우 사진과 이 이상 닮아야 tmdb_person_id 를 붙인다
+    "min_match": 0.4,            # 배우 사진과 이 이상 닮아야 tmdb_person_id 를 붙인다 (1화: 맞춘 얼굴 0.43~0.70, 못 맞춘 얼굴 0.26 이하)
     "thumb_px": 128,             # 썸네일 높이
     "photo_interval_sec": 1.0,   # 배우 사진 받는 간격 (외부 요청은 1초에 한 번)
+    "photo_cache": None,         # 배우 사진 임베딩 캐시 파일. None 이면 <work_dir 의 상위>/_cache/cast_photos.json (회차끼리 같이 씀)
 }
 
 
@@ -89,18 +92,19 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
         if label is not None:
             groups.setdefault(label, []).append(i)
 
-    cast_ids, cast_emb, cast_info = cast_embeddings(app, p["cast"], work_dir, p["photo_interval_sec"])
+    cache_path = Path(p["photo_cache"]) if p["photo_cache"] else work_dir.parent / "_cache" / "cast_photos.json"
+    cast_ids, cast_emb, cast_info = cast_embeddings(app, p["cast"], cache_path, p["photo_interval_sec"])
+    people = merge_by_person(
+        [(groups[label], *match(centroid(emb[groups[label]]), cast_ids, cast_emb, p["min_match"])) for label in sorted(groups)])
     faces = []
-    for label in sorted(groups):
-        idx = groups[label]
+    for n, (idx, person, score, clusters) in enumerate(people, 1):
         best = max(idx, key=lambda i: found[i][3])
-        person, score = match(centroid(emb[idx]), cast_ids, cast_emb, p["min_match"])
         _, t, bbox, _ = found[best]
         faces.append(CharacterFace(
-            id=f"F{label}", count=len(idx), segment_ids=sorted({found[i][0] for i in idx}),
+            id=f"F{n}", count=len(idx), segment_ids=sorted({found[i][0] for i in idx}),
             scene_count=len({found[i][0] for i in idx}), best_time_sec=t, best_bbox=tuple(round(v, 4) for v in bbox),
             thumb_url=thumbs[best], tmdb_person_id=person,
-            score=None if score is None else round(score, 3)))
+            score=None if score is None else round(score, 3), clusters=clusters))
     log.info("characters: 등장인물 %d명, 배우 맞춤 %d명", len(faces), sum(1 for f in faces if f.tmdb_person_id))
     result = CharactersResult(sample_fps=p["sample_fps"], detections=len(found), faces=faces, cast=cast_info)
     return save_stage(work_dir, "characters", result, {k: v for k, v in p.items() if k != "cast"} | {"cast_count": len(p["cast"])})
@@ -146,6 +150,34 @@ def centroid(emb: np.ndarray) -> np.ndarray:
     return c / (np.linalg.norm(c) or 1.0)
 
 
+def merge_by_person(groups: list[tuple[list[int], int | None, float | None]]) -> list[tuple[list[int], int | None, float | None, int]]:
+    """같은 배우로 맞춘 군집을 한 사람으로 합치고, 사람 기준으로 다시 순서를 매긴다.
+
+    한 사람의 얼굴이 조명·각도 때문에 군집 여러 개로 갈라지는 경우가 있어서, 배우를 맞춘 뒤 합친다.
+    점수는 합친 군집 중 가장 높은 값. 순서는 배우를 맞춘 사람 먼저(얼굴 수 많은 순), 못 맞춘 군집은 그 뒤(얼굴 수 많은 순).
+
+    Args:
+        groups: 군집마다 (얼굴 번호 목록, 배우 tmdb_person_id 또는 None, 점수 또는 None).
+
+    Returns:
+        사람마다 (얼굴 번호 목록, 배우 또는 None, 점수 또는 None, 합친 군집 수). 라벨 F1, F2 … 는 이 순서.
+    """
+    merged: dict[int, list] = {}
+    unmatched = []
+    for idx, person, score in groups:
+        if person is None:
+            unmatched.append((list(idx), None, score, 1))
+        elif person in merged:
+            m = merged[person]
+            m[0] += idx
+            m[2] = max(m[2], score)
+            m[3] += 1
+        else:
+            merged[person] = [list(idx), person, score, 1]
+    by_count = lambda g: -len(g[0])  # noqa: E731
+    return sorted((tuple(m) for m in merged.values()), key=by_count) + sorted(unmatched, key=by_count)
+
+
 def match(face: np.ndarray, ids: list[int], cast: np.ndarray, min_match: float) -> tuple[int | None, float | None]:
     """군집 중심과 가장 닮은 배우.
 
@@ -161,14 +193,15 @@ def match(face: np.ndarray, ids: list[int], cast: np.ndarray, min_match: float) 
     return (ids[j] if score >= min_match else None), score
 
 
-def cast_embeddings(app, cast: list[dict], work_dir: Path, interval: float) -> tuple[list[int], np.ndarray, dict]:
-    """배우 사진 → 얼굴 임베딩. 사진에서 가장 큰 얼굴을 쓴다. 받은 결과는 work/characters_cast.json 에 둔다.
+def cast_embeddings(app, cast: list[dict], cache_path: Path, interval: float) -> tuple[list[int], np.ndarray, dict]:
+    """배우 사진 → 얼굴 임베딩. 사진에서 가장 큰 얼굴을 쓴다. 받은 결과는 cache_path 에 사진 주소 기준으로 둔다
+    (회차끼리 같이 쓰는 캐시라 처음 보는 주소만 받는다).
 
     Returns:
-        (얼굴을 찾은 배우 id 목록, (K, 512) 임베딩, {given, embedded}).
+        (얼굴을 찾은 배우 id 목록, (K, 512) 임베딩, {given, embedded, downloaded}).
     """
-    cache_path = work_dir / "work" / "characters_cast.json"
-    cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    cache = read_cache(cache_path)
+    new = {}
     ids, rows, last = [], [], 0.0
     for c in cast:
         url, pid = c.get("photo_url"), c.get("tmdb_person_id")
@@ -178,16 +211,32 @@ def cast_embeddings(app, cast: list[dict], work_dir: Path, interval: float) -> t
             wait = interval - (time.monotonic() - last)
             if wait > 0:
                 time.sleep(wait)
-            cache[url] = photo_embedding(app, url)
+            cache[url] = new[url] = photo_embedding(app, url)
             last = time.monotonic()
         if cache[url] is not None:
             ids.append(int(pid))
             rows.append(np.asarray(cache[url], np.float32))
-    if cast:
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(json.dumps(cache), encoding="utf-8")
+    if new:
+        write_cache(cache_path, new)
     emb = np.stack(rows) if rows else np.zeros((0, 512), np.float32)
-    return ids, emb, {"given": sum(1 for c in cast if c.get("photo_url")), "embedded": len(ids)}
+    return ids, emb, {"given": sum(1 for c in cast if c.get("photo_url")), "embedded": len(ids), "downloaded": len(new)}
+
+
+def read_cache(path: Path) -> dict:
+    """사진 임베딩 캐시 {주소: 임베딩 또는 None}. 없거나 깨졌으면 빈 캐시."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_cache(path: Path, new: dict) -> None:
+    """새로 받은 사진 임베딩을 캐시에 더한다. 다른 회차 작업이 그사이 쓴 내용을 다시 읽어 합치고, 임시 파일 → 교체로 쓴다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    merged = {**read_cache(path), **new}
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(merged), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def photo_embedding(app, url: str) -> list[float] | None:
