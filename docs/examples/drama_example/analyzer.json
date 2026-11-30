@@ -1,0 +1,79 @@
+{
+ "schema_version": 2,
+ "header": {
+  "video_id": "example_drama_ep3",
+  "video_type": "drama",
+  "range": {"from_sec": 0.0, "to_sec": 42.0},
+  "show": {"tmdb_id": 900001, "name": "예시 드라마 (가상)", "episode": 3},
+  "cast": [
+   {"tmdb_person_id": 910001, "actor": "가상배우 한서윤", "role": "윤하진", "order": 0},
+   {"tmdb_person_id": 910002, "actor": "가상배우 도민혁", "role": "강태오 / 야마모토 타로", "order": 1},
+   {"tmdb_person_id": 910003, "actor": "가상배우 오세라", "role": "민지아", "order": 2},
+   {"tmdb_person_id": 910004, "actor": "가상배우 표준길", "role": "순사 1", "order": 30}
+  ],
+  "characters": [
+   {"id": "char-910001", "tmdb_person_id": 910001, "actor": "가상배우 한서윤", "role": "윤하진", "score": 0.612, "scene_count": 3, "thumb_url": null},
+   {"id": "char-910002", "tmdb_person_id": 910002, "actor": "가상배우 도민혁", "role": "강태오 / 야마모토 타로", "score": 0.547, "scene_count": 3, "thumb_url": null},
+   {"id": "char-910003", "tmdb_person_id": 910003, "actor": "가상배우 오세라", "role": "민지아", "score": 0.431, "scene_count": 1, "thumb_url": null}
+  ],
+  "segment_types": {
+   "cut": {
+    "description": "장면 전환(cut · dissolve · wipe) 사이의 연속 장면",
+    "fields": {
+     "from_sec": {"type": "float"}, "to_sec": {"type": "float"},
+     "transition_in": {"type": "string", "description": "이 장면으로 들어온 전환 cut · dissolve · wipe (영상 시작이면 null)"},
+     "characters": {"type": "list[string]", "description": "이 장면에 나온 인물 id (header.characters)"}
+    },
+    "allowed_children": {"line": null}
+   },
+   "line": {
+    "description": "대사 한 줄 (받아쓰기)",
+    "fields": {
+     "from_sec": {"type": "float"}, "to_sec": {"type": "float"},
+     "text": {"type": "string"}, "language": {"type": "string", "description": "ko · ja · en"},
+     "raw": {"type": "string", "description": "고유명사 교정 전 원문 (교정했을 때만)"},
+     "fixes": {"type": "list[object]", "description": "교정 내역 (교정했을 때만)"},
+     "speaker": {"type": "string", "description": "말한 인물 id (header.characters), 모르면 null"},
+     "speaker_score": {"type": "float", "description": "말한 사람 판단 확신 0~1, 모르면 null"},
+     "speaker_source": {"type": "string", "description": "말한 사람을 정한 근거 face · voice · both, 모르면 null"},
+     "on_screen": {"type": "list[string]", "description": "대사가 나오는 동안 화면에 있던 인물 id"}
+    },
+    "allowed_children": {}
+   }
+  }
+ },
+ "segments": [
+  {"id": "cut-1", "type": "cut",
+   "fields": {"from_sec": 0.0, "to_sec": 9.4, "transition_in": null, "characters": ["char-910001"]},
+   "children": [
+    {"id": "line-1", "type": "line",
+     "fields": {"from_sec": 1.2, "to_sec": 3.5, "text": "오늘 밤 안에 그 편지를 찾아야 해요.", "language": "ko",
+                "speaker": "char-910001", "speaker_score": 0.91, "speaker_source": "both", "on_screen": ["char-910001"]}},
+    {"id": "line-2", "type": "line",
+     "fields": {"from_sec": 5.0, "to_sec": 7.8, "text": "윤하진 씨, 거기서 뭐 하는 겁니까?", "language": "ko",
+                "raw": "윤아진 씨, 거기서 뭐 하는 겁니까?", "fixes": [{"from": "윤아진", "to": "윤하진", "kind": "character"}],
+                "speaker": "char-910002", "speaker_score": 0.64, "speaker_source": "voice", "on_screen": ["char-910001"]}}
+   ]},
+  {"id": "cut-2", "type": "cut",
+   "fields": {"from_sec": 9.4, "to_sec": 21.0, "transition_in": "cut", "characters": ["char-910002", "char-910001"]},
+   "children": [
+    {"id": "line-3", "type": "line",
+     "fields": {"from_sec": 10.1, "to_sec": 12.6, "text": "そこで何をしている。", "language": "ja",
+                "speaker": "char-910002", "speaker_score": 0.83, "speaker_source": "face", "on_screen": ["char-910002"]}},
+    {"id": "line-4", "type": "line",
+     "fields": {"from_sec": 14.0, "to_sec": 16.9, "text": "길을 잃었을 뿐이에요.", "language": "ko",
+                "speaker": null, "speaker_score": null, "speaker_source": null, "on_screen": ["char-910002", "char-910001"]}}
+   ]},
+  {"id": "cut-3", "type": "cut",
+   "fields": {"from_sec": 21.4, "to_sec": 42.0, "transition_in": "dissolve", "characters": ["char-910003", "char-910002", "char-910001"]},
+   "children": [
+    {"id": "line-5", "type": "line",
+     "fields": {"from_sec": 22.3, "to_sec": 25.0, "text": "다들 여기 모여 있었네.", "language": "ko",
+                "speaker": "char-910003", "speaker_score": 0.77, "speaker_source": "face", "on_screen": ["char-910003"]}},
+    {"id": "line-6", "type": "line",
+     "fields": {"from_sec": 30.5, "to_sec": 32.0, "text": "비켜라, 비켜!", "language": "ko",
+                "speaker": null, "speaker_score": null, "speaker_source": null, "on_screen": []}}
+   ]}
+ ],
+ "created_at": "2026-11-30T00:00:00+00:00"
+}

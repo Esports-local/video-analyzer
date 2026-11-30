@@ -41,17 +41,34 @@ class DramaBundleTest(unittest.TestCase):
             root = Path(tmp) / "ep1"
             make(root)
             d = bundle.build(root, META)
+        self.assertEqual(d["schema_version"], 2)
         h = d["header"]
         self.assertEqual((h["video_type"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
         self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0}])  # 사진 주소는 안 넣음
-        self.assertEqual([c["id"] for c in h["characters"]], ["F2"])  # 배우를 못 맞춘 F1 은 빠짐
-        self.assertNotIn("count", h["characters"][0])
+        self.assertEqual(h["characters"], [{"id": "char-10", "tmdb_person_id": 10, "actor": "배우1", "role": "주인공",
+                                            "score": 0.6, "scene_count": 2, "thumb_url": "data:x"}])  # 못 맞춘 F1 은 빠짐
+        self.assertEqual(set(h["segment_types"]), {"cut", "line"})
         cuts = d["segments"]
         self.assertEqual([c["id"] for c in cuts], ["cut-1", "cut-2", "cut-3"])
         self.assertEqual([c["fields"]["transition_in"] for c in cuts], [None, "cut", "dissolve"])
-        self.assertEqual([[ln["id"] for ln in c["fields"]["lines"]] for c in cuts], [[1], [2], []])
-        self.assertEqual(cuts[1]["fields"]["lines"][0]["language"], "ja")
-        self.assertEqual([c["fields"]["characters"] for c in cuts], [["F2"], [], ["F2"]])
+        self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
+        self.assertEqual([[ln["id"] for ln in c["children"]] for c in cuts], [["line-1"], ["line-2"], []])  # 전환 구간 → 앞 장면
+        ln = cuts[1]["children"][0]
+        self.assertEqual(ln["type"], "line")
+        self.assertEqual(ln["fields"], {"from_sec": 19.7, "to_sec": 21, "text": "こんにちは", "language": "ja",
+                                        "speaker": None, "speaker_score": None, "speaker_source": None, "on_screen": []})
+
+    def test_on_screen_from_face_times(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            chars = json.loads((root / "work" / "characters.json").read_text())
+            chars["result"]["faces"][1]["times"] = [3.0, 25.0]  # 얼굴 등장 시각이 있으면 대사 시간과 겹치는 인물
+            (root / "work" / "characters.json").write_text(json.dumps(chars))
+            d = bundle.build(root, META)
+        self.assertEqual(d["segments"][0]["children"][0]["fields"]["on_screen"], ["char-10"])
+        self.assertEqual(d["segments"][1]["children"][0]["fields"]["on_screen"], [])
+
 
     def test_no_meta_no_segments(self):
         with tempfile.TemporaryDirectory() as tmp:
