@@ -2,9 +2,15 @@
 
 run_pipeline 이 끝날 때마다 <outputs>/<영상>/analyzer.json 을 다시 만든다. 단계 파일(work/*.json)은 그대로 둔다.
 
-    {schema_version: "2.0.0",
+    {schema_version: "2.1.0",
      header:   {video_id, genre, range, context(header 단계 결과), game, players, clock, segment_types},
      segments: [phase{fields, children: [cut{fields}]}]  시간순. 그 시간의 데이터는 전부 cut 안에 있다}
+header 에 api 가 쓰는 것 (api 는 analyzer.json 만 읽는다, 2.1.0):
+    stages           결과가 있는 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간)
+    transitions      segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black}] (컷 검수는 이 id 로)
+    screen           화면 OCR {layout, sample_fps, runs} (roi_ocr 단계, 없으면 {})
+    shorts           숏폼 재료 {clips, candidates} (shorts 단계, 없으면 {})
+    timeline_events  timeline 단계 이벤트 원본 (shorts 가 없을 때 14번 이벤트)
 header.sync: 시계 동기화 검증 (timeline.sync: op.gg 킬 ↔ 화면 팀 킬 수 변화 차이), header.event_source: opgg · ocr
 
 cut.fields: from_sec · to_sec · kind · transition_in · game_time
@@ -13,7 +19,7 @@ cut.fields: from_sec · to_sec · kind · transition_in · game_time
     lines      해설 대사 (교정 원문 raw · 내역 fixes)
     signals    장면 길이만큼의 초 단위 소리 크기·골드 차이·컷 빈도 + 요약
     state      장면 끝 경기 상태 {kills: 이벤트 누적 팀 킬, gold_diff: 화면 값 (없으면 op.gg 1분 골드 보간), gold_source}
-화면 OCR 원본은 넣지 않는다 (work/roi_ocr.json). op.gg 기록 원본도 넣지 않는다 (work/opgg_timeline.json).
+op.gg 기록 원본은 넣지 않는다 (work/opgg_timeline.json). context 가 없으면 컷은 segments 단계 구간.
 
 phase: 경기 구간(context.game) 안의 컷은 모두 game(리플레이·캠 포함), 밖은 화면 종류가 같은 컷끼리.
 시각이 장면 사이(전환 구간)면 바로 앞 장면, 첫 장면 앞이면 첫 장면에 넣는다. 대사는 시작 시각 기준.
@@ -23,9 +29,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pipeline.bundle_parts import load as _load, stages_done, transitions
 from pipeline.game.context import video_to_game
+from pipeline.genres import GENRES
 
-SCHEMA_VERSION = "2.0.0"  # analyzer.json LoL 스키마 (semver, 드라마와 따로 관리)
+SCHEMA_VERSION = "2.1.0"  # analyzer.json LoL 스키마 (semver, 드라마와 따로 관리)
 
 SEGMENT_TYPES = {
     "phase": {
@@ -42,7 +50,7 @@ SEGMENT_TYPES = {
             "transition_in": {"type": "string", "description": "이 장면으로 들어온 전환 cut · dissolve · wipe"},
             "game_time": {"type": "list[string]", "description": "live 면 장면 안에서 읽은 경기 시간 [처음, 끝]"},
             "events": {"type": "list[object]", "description": "킬·오브젝트·타워 (context.events, op.gg 기록 + 화면 타워), 앞뒤 해설 대사(lines)·맵 구역(area) 포함"},
-            "lines": {"type": "list[object]", "description": "해설 대사 {id, from_sec, to_sec, text, raw?, fixes?}"},
+            "lines": {"type": "list[object]", "description": "해설 대사 {id, from_sec, to_sec, text, language, raw?, fixes?}"},
             "state": {"type": "object", "description": "장면 끝 경기 상태 {kills: {blue, red} 이벤트 누적, gold_diff 블루 기준 (화면 값, 없으면 op.gg 1분 보간), gold_source screen · opgg}"},
             "signals": {"type": "object", "description": "장면 길이만큼 step_sec 간격 loudness(소리 크기 0~1)·gold_diff·cut_rate (첫 값 시각 start_sec) + loudness_max·loudness_mean"},
 
@@ -50,14 +58,6 @@ SEGMENT_TYPES = {
         "allowed_children": {},
     },
 }
-
-
-def _load(work: Path, stage: str) -> dict | None:
-    path = work / f"{stage}.json"
-    if not path.exists():
-        return None
-    result = json.loads(path.read_text(encoding="utf-8")).get("result")
-    return None if (result or {}).get("error") else result
 
 
 def build(work_dir: Path) -> dict:
@@ -68,7 +68,8 @@ def build(work_dir: Path) -> dict:
     end = pre.get("duration_sec") or max((s["end_sec"] for s in ctx.get("segments", [])), default=start)
     players, clock, signals = ctx.get("players", {}), ctx.get("clock", []), ctx.get("signals", {})
 
-    cuts = [dict(s) for s in ctx.get("segments", [])] or [
+    seg, roi, shorts = _load(work, "segments") or {}, _load(work, "roi_ocr"), _load(work, "shorts")
+    cuts = [dict(s) for s in ctx.get("segments", [])] or _seg_cuts(seg) or [
         {"id": 1, "start_sec": start, "end_sec": end, "kind": None, "transition_in": None, "game_time": None}]
     nodes = [_cut(c) for c in cuts]
     lines = {ln["id"]: _line(ln) for ln in asr.get("lines", [])}
@@ -84,7 +85,11 @@ def build(work_dir: Path) -> dict:
         "schema_version": SCHEMA_VERSION,
         "header": {"video_id": work_dir.name, "genre": "lol", "range": {"from_sec": start, "to_sec": end},
                    "context": header or {}, "game": ctx.get("game", {}), "players": players, "clock": clock,
-                   "event_source": tl.get("source"), "sync": tl.get("sync") or {}, "segment_types": SEGMENT_TYPES},
+                   "event_source": tl.get("source"), "sync": tl.get("sync") or {},
+                   "stages": stages_done(work, GENRES["lol"]["stages"]), "transitions": transitions(seg),
+                   "screen": {k: roi.get(k) for k in ("layout", "sample_fps", "runs")} if roi else {},
+                   "shorts": {k: shorts.get(k) or [] for k in ("clips", "candidates")} if shorts else {},
+                   "timeline_events": tl.get("events") or [], "segment_types": SEGMENT_TYPES},
         "segments": _phases(nodes, ctx.get("game") or {}),
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
@@ -104,8 +109,18 @@ def _cut(c: dict) -> dict:
             "children": []}
 
 
+def _seg_cuts(seg: dict) -> list[dict]:
+    """context 가 아직 없으면 segments 단계의 구간으로 컷을 만든다 (화면 종류·경기 시간 포함)."""
+    kinds = {t["id"]: t.get("kind") for t in seg.get("transitions") or []}
+    return [{"id": s["id"], "start_sec": s["start_sec"], "end_sec": s["end_sec"], "kind": s.get("kind"),
+             "transition_in": kinds.get(s.get("transition_in")),
+             "game_time": [s["game_start"], s.get("game_end")] if s.get("game_start") else None}
+            for s in seg.get("segments") or []]
+
+
 def _line(ln: dict) -> dict:
-    out = {"id": ln["id"], "from_sec": ln["start_sec"], "to_sec": ln["end_sec"], "text": ln["text"]}
+    out = {"id": ln["id"], "from_sec": ln["start_sec"], "to_sec": ln["end_sec"], "text": ln["text"],
+           "language": ln.get("language")}
     if ln.get("raw"):
         out["raw"], out["fixes"] = ln["raw"], ln.get("fixes", [])
     return out

@@ -73,6 +73,13 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 - `characters.json`: `faces[]` = {id(F1…), count, scene_count, segment_ids, best_time_sec, best_bbox, thumb_url(data URI), tmdb_person_id, score(코사인)}, `cast` {given, embedded}. 배우 사진 임베딩 캐시 `characters_cast.json`
 - `run_log.json`: 단계별 시간·메모리
 
+### api 에 넘기는 결과 (`outputs/<영상명>/analyzer.json`)
+api 는 analyzer 결과 중 `analyzer.json` 하나만 읽는다 (단계 파일 `work/*.json` 은 analyzer 안에서만 쓴다). 분석이 끝날 때마다 장르에 맞게 다시 만든다.
+- `schema_version`: 장르별 semver (LoL `2.1.0` · 드라마 `3.1.0`). 칸 이름 변경·삭제 = major, 칸 추가 = minor. api 는 (header.genre, 지금 앞자리)가 아니면 읽지 않는다 (`video-api/domain/common/bundle.py` `SUPPORTED`), 분석을 다시 돌려 새로 만든다
+- header 공통: `genre` · `range` · `stages`(결과가 있는 단계와 걸린 시간) · `transitions`(segments 장면 전환, 컷 검수 id)
+- LoL header: `context`(op.gg 경기 정보) · `players` · `screen`(화면 OCR runs) · `shorts`(clips · candidates) · `timeline_events` / segments: phase → cut(events · lines · state · signals)
+- 드라마 header: `show` · `cast`(사진 주소 포함) · `characters`(배우를 맞춘 사람, id `char-<배우 id>`) / segments: cut → line(speaker · on_screen)
+
 ## 5. 평가와 케이스셋
 
 - 정답: 대사마다 등장하는 고유명사의 영문 정식 표기 (`name`). 경기 정보 + 화면 OCR로 만들고 사람이 확인

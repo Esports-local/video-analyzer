@@ -1,5 +1,5 @@
 {
- "schema_version": "2.0.0",
+ "schema_version": "2.1.0",
  "header": {
   "video_id": "lck_final_1080_900-1500s",
   "genre": "lol",
@@ -389,6 +389,1984 @@
    "lag_max_sec": 2.04,
    "outliers": []
   },
+  "stages": [
+   {
+    "stage": "header",
+    "elapsed_sec": 1.91
+   },
+   {
+    "stage": "preprocess",
+    "elapsed_sec": 1.63
+   },
+   {
+    "stage": "segments",
+    "elapsed_sec": 326.91
+   },
+   {
+    "stage": "roi_ocr",
+    "elapsed_sec": 71.71
+   },
+   {
+    "stage": "asr",
+    "elapsed_sec": 351.0
+   },
+   {
+    "stage": "timeline",
+    "elapsed_sec": 0.09
+   },
+   {
+    "stage": "context",
+    "elapsed_sec": 0.05
+   },
+   {
+    "stage": "shorts",
+    "elapsed_sec": 46.03
+   }
+  ],
+  "transitions": [
+   {
+    "id": 1,
+    "start_sec": 903.367,
+    "end_sec": 903.367,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 2,
+    "start_sec": 909.2,
+    "end_sec": 909.2,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 3,
+    "start_sec": 911.0,
+    "end_sec": 911.0,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 4,
+    "start_sec": 913.167,
+    "end_sec": 913.167,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 5,
+    "start_sec": 921.167,
+    "end_sec": 921.167,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 6,
+    "start_sec": 928.033,
+    "end_sec": 928.033,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 7,
+    "start_sec": 933.3,
+    "end_sec": 933.3,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 8,
+    "start_sec": 940.067,
+    "end_sec": 940.067,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 9,
+    "start_sec": 943.5,
+    "end_sec": 943.5,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 10,
+    "start_sec": 953.767,
+    "end_sec": 953.767,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 11,
+    "start_sec": 957.9,
+    "end_sec": 957.9,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 12,
+    "start_sec": 971.5,
+    "end_sec": 971.5,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 13,
+    "start_sec": 989.767,
+    "end_sec": 989.767,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 14,
+    "start_sec": 993.567,
+    "end_sec": 993.567,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 15,
+    "start_sec": 1007.967,
+    "end_sec": 1007.967,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 16,
+    "start_sec": 1013.867,
+    "end_sec": 1013.867,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 17,
+    "start_sec": 1016.733,
+    "end_sec": 1016.733,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 18,
+    "start_sec": 1022.333,
+    "end_sec": 1022.333,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 19,
+    "start_sec": 1047.767,
+    "end_sec": 1047.767,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 20,
+    "start_sec": 1085.1,
+    "end_sec": 1085.1,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 21,
+    "start_sec": 1093.233,
+    "end_sec": 1093.233,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 22,
+    "start_sec": 1095.8,
+    "end_sec": 1095.8,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 23,
+    "start_sec": 1098.467,
+    "end_sec": 1098.467,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 24,
+    "start_sec": 1103.567,
+    "end_sec": 1103.567,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 25,
+    "start_sec": 1116.9,
+    "end_sec": 1116.9,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 26,
+    "start_sec": 1137.1,
+    "end_sec": 1137.1,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 27,
+    "start_sec": 1175.267,
+    "end_sec": 1175.267,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 28,
+    "start_sec": 1179.7,
+    "end_sec": 1179.7,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 29,
+    "start_sec": 1183.267,
+    "end_sec": 1183.267,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 30,
+    "start_sec": 1186.267,
+    "end_sec": 1186.267,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 31,
+    "start_sec": 1188.0,
+    "end_sec": 1188.0,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 32,
+    "start_sec": 1227.567,
+    "end_sec": 1227.567,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 33,
+    "start_sec": 1231.233,
+    "end_sec": 1231.233,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 34,
+    "start_sec": 1240.0,
+    "end_sec": 1240.8,
+    "kind": "wipe",
+    "black": false
+   },
+   {
+    "id": 35,
+    "start_sec": 1256.533,
+    "end_sec": 1256.533,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 36,
+    "start_sec": 1263.667,
+    "end_sec": 1263.667,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 37,
+    "start_sec": 1272.467,
+    "end_sec": 1273.267,
+    "kind": "wipe",
+    "black": false
+   },
+   {
+    "id": 38,
+    "start_sec": 1295.267,
+    "end_sec": 1295.267,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 39,
+    "start_sec": 1307.333,
+    "end_sec": 1308.133,
+    "kind": "wipe",
+    "black": false
+   },
+   {
+    "id": 40,
+    "start_sec": 1337.367,
+    "end_sec": 1337.367,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 41,
+    "start_sec": 1342.233,
+    "end_sec": 1342.233,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 42,
+    "start_sec": 1352.833,
+    "end_sec": 1352.833,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 43,
+    "start_sec": 1354.667,
+    "end_sec": 1354.667,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 44,
+    "start_sec": 1370.733,
+    "end_sec": 1370.733,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 45,
+    "start_sec": 1405.467,
+    "end_sec": 1405.467,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 46,
+    "start_sec": 1408.567,
+    "end_sec": 1408.567,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 47,
+    "start_sec": 1420.033,
+    "end_sec": 1420.033,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 48,
+    "start_sec": 1421.733,
+    "end_sec": 1421.733,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 49,
+    "start_sec": 1423.833,
+    "end_sec": 1423.833,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 50,
+    "start_sec": 1440.3,
+    "end_sec": 1440.3,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 51,
+    "start_sec": 1445.833,
+    "end_sec": 1445.833,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 52,
+    "start_sec": 1449.433,
+    "end_sec": 1449.433,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 53,
+    "start_sec": 1450.9,
+    "end_sec": 1450.9,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 54,
+    "start_sec": 1455.167,
+    "end_sec": 1455.167,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 55,
+    "start_sec": 1480.5,
+    "end_sec": 1480.5,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 56,
+    "start_sec": 1490.167,
+    "end_sec": 1490.167,
+    "kind": "cut",
+    "black": false
+   },
+   {
+    "id": 57,
+    "start_sec": 1492.167,
+    "end_sec": 1492.167,
+    "kind": "cut",
+    "black": false
+   }
+  ],
+  "screen": {
+   "layout": "configs/lol/lck_2026.json",
+   "sample_fps": 2.0,
+   "runs": [
+    {
+     "start_sec": 900.0,
+     "end_sec": 901.0,
+     "tag": "game_time",
+     "slot": "",
+     "kind": "time",
+     "text": "08:10",
+     "raw": "08:10",
+     "conf": 0.979,
+     "samples": 2
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 905.0,
+     "tag": "gold",
+     "slot": "blue",
+     "kind": "score",
+     "text": "13.0K",
+     "raw": "13.0K",
+     "conf": 0.95,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 901.0,
+     "tag": "gold",
+     "slot": "red",
+     "kind": "score",
+     "text": "13.2K",
+     "raw": "13.2K",
+     "conf": 0.995,
+     "samples": 2
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "blue_bot",
+     "kind": "player",
+     "text": "GEN Ruler",
+     "raw": "GEN Ruler",
+     "conf": 0.919,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "blue_jungle",
+     "kind": "player",
+     "text": "GEN Canyon",
+     "raw": "GEN Canyon",
+     "conf": 0.941,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "blue_support",
+     "kind": "player",
+     "text": "GEN Duro",
+     "raw": "GEN Duro",
+     "conf": 0.928,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "blue_top",
+     "kind": "player",
+     "text": "GEN Kin",
+     "raw": "GEN Kin",
+     "conf": 0.864,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "red_jungle",
+     "kind": "player",
+     "text": "HLE Kanavi",
+     "raw": "HLE Kanavi",
+     "conf": 0.928,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "red_mid",
+     "kind": "player",
+     "text": "HLE Zeka",
+     "raw": "HLE Zeka",
+     "conf": 0.93,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "team",
+     "slot": "blue",
+     "kind": "team",
+     "text": "GEN",
+     "raw": "GEN",
+     "conf": 0.993,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1500.0,
+     "tag": "team",
+     "slot": "red",
+     "kind": "team",
+     "text": "HLE",
+     "raw": "HLE",
+     "conf": 0.992,
+     "samples": 10
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1078.0,
+     "tag": "team_kills",
+     "slot": "blue",
+     "kind": "score",
+     "text": "0",
+     "raw": "o",
+     "conf": 0.433,
+     "samples": 356
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1030.0,
+     "tag": "team_kills",
+     "slot": "red",
+     "kind": "score",
+     "text": "0",
+     "raw": "o",
+     "conf": 0.479,
+     "samples": 260
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1103.5,
+     "tag": "towers",
+     "slot": "blue",
+     "kind": "score",
+     "text": "0",
+     "raw": "o",
+     "conf": 0.469,
+     "samples": 407
+    },
+    {
+     "start_sec": 900.0,
+     "end_sec": 1103.5,
+     "tag": "towers",
+     "slot": "red",
+     "kind": "score",
+     "text": "0",
+     "raw": "o",
+     "conf": 0.381,
+     "samples": 407
+    },
+    {
+     "start_sec": 900.5,
+     "end_sec": 1500.0,
+     "tag": "player_name",
+     "slot": "red_bot",
+     "kind": "player",
+     "text": "HLE Gumayusi",
+     "raw": "HLE Gumayusi",
+     "conf": 0.987,
+     "samples": 10
+    },
+    {
+     "start_sec": 901.0,
+     "end_sec": 902.0,
+     "tag": "game_time",
+     "slot": "",
+     "kind": "time",
+     "text": "08:11",
+     "raw": "08:11",
+     "conf": 0.975,
+     "samples": 2
+    },
+    {
+     "start_sec": 901.0,
+     "end_sec": 905.0,
+     "tag": "gold",
+     "slot": "red",
+     "kind": "score",
+     "text": "13.3K",
+     "raw": "13.3K",
+     "conf": 0.993,
+     "samples": 8
+    },
+    {
+     "start_sec": 902.0,
+     "end_sec": 903.0,
+     "tag": "game_time",
+     "slot": "",
+     "kind": "time",
+     "text": "08:12",
+     "raw": "08:12",
+     "conf": 0.972,
+     "samples": 2
+    },
+    {
+     "start_sec": 903.0,
+     "end_sec": 904.0,
+     "tag": "game_time",
+     "slot": "",
+     "kind": "time",
+     "text": "08:13",
+     "raw": "08:13",
+     "conf": 0.978,
+     "samples": 2
+    }
+   ],
+   "runs_note": "예시 파일이라 앞 20개만 (실제 885개)"
+  },
+  "shorts": {
+   "clips": [
+    {
+     "event_id": 1,
+     "t": 918.877,
+     "game_time": "08:28",
+     "type": "objective",
+     "subtype": "grubs",
+     "team": "blue",
+     "killer": "blue_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "baron_pit",
+     "start_sec": 913.2,
+     "end_sec": 921.167,
+     "on_screen": "live",
+     "scene": null,
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 2,
+     "t": 924.054,
+     "game_time": "08:34",
+     "type": "objective",
+     "subtype": "grubs",
+     "team": "blue",
+     "killer": "blue_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "baron_pit",
+     "start_sec": 921.167,
+     "end_sec": 927.6,
+     "on_screen": "live",
+     "scene": null,
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 3,
+     "t": 945.993,
+     "game_time": "08:55",
+     "type": "objective",
+     "subtype": "grubs",
+     "team": "red",
+     "killer": "red_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "baron_pit",
+     "start_sec": 943.5,
+     "end_sec": 952.716,
+     "on_screen": "live",
+     "scene": null,
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 4,
+     "t": 1028.787,
+     "game_time": "10:18",
+     "type": "kill",
+     "subtype": null,
+     "team": "red",
+     "killer": "red_bot",
+     "victims": [
+      "blue_support"
+     ],
+     "assists": [
+      "red_jungle",
+      "red_support"
+     ],
+     "tags": [
+      "first_blood"
+     ],
+     "area": "river",
+     "start_sec": 1024.787,
+     "end_sec": 1031.888,
+     "on_screen": "live",
+     "scene": "c1",
+     "replay": {
+      "start_sec": 1103.567,
+      "end_sec": 1137.1,
+      "cuts": [
+       "cut-25",
+       "cut-26"
+      ]
+     },
+     "score": {
+      "blue": 0,
+      "red": 1
+     }
+    },
+    {
+     "event_id": 5,
+     "t": 1069.064,
+     "game_time": "10:59",
+     "type": "objective",
+     "subtype": "dragon:earth",
+     "team": "blue",
+     "killer": "blue_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "dragon_pit",
+     "start_sec": 1065.064,
+     "end_sec": 1072.064,
+     "on_screen": "live",
+     "scene": "c1",
+     "replay": {
+      "start_sec": 1103.567,
+      "end_sec": 1137.1,
+      "cuts": [
+       "cut-25",
+       "cut-26"
+      ]
+     },
+     "score": null
+    },
+    {
+     "event_id": 6,
+     "t": 1076.323,
+     "game_time": "11:06",
+     "type": "kill",
+     "subtype": null,
+     "team": "blue",
+     "killer": "blue_bot",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "dragon_pit",
+     "start_sec": 1072.323,
+     "end_sec": 1079.8,
+     "on_screen": "live",
+     "scene": "c1",
+     "replay": {
+      "start_sec": 1103.567,
+      "end_sec": 1137.1,
+      "cuts": [
+       "cut-25",
+       "cut-26"
+      ]
+     },
+     "score": {
+      "blue": 1,
+      "red": 1
+     }
+    },
+    {
+     "event_id": 7,
+     "t": 1081.203,
+     "game_time": "11:11",
+     "type": "kill",
+     "subtype": null,
+     "team": "blue",
+     "killer": "blue_mid",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "red_jungle",
+     "start_sec": 1076.98,
+     "end_sec": 1086.052,
+     "on_screen": "live",
+     "scene": "c1",
+     "replay": {
+      "start_sec": 1103.567,
+      "end_sec": 1137.1,
+      "cuts": [
+       "cut-25",
+       "cut-26"
+      ]
+     },
+     "score": {
+      "blue": 2,
+      "red": 1
+     }
+    },
+    {
+     "event_id": 8,
+     "t": 1194.958,
+     "game_time": "13:04",
+     "type": "kill",
+     "subtype": null,
+     "team": "red",
+     "killer": "red_jungle",
+     "victims": [
+      "blue_mid"
+     ],
+     "assists": [
+      "red_mid"
+     ],
+     "tags": [],
+     "area": "mid_lane",
+     "start_sec": 1188.748,
+     "end_sec": 1200.948,
+     "on_screen": "live",
+     "scene": "c2",
+     "replay": {
+      "start_sec": 1273.267,
+      "end_sec": 1307.333,
+      "cuts": [
+       "cut-38",
+       "cut-39"
+      ]
+     },
+     "score": {
+      "blue": 2,
+      "red": 2
+     }
+    },
+    {
+     "event_id": 9,
+     "t": 1208.348,
+     "game_time": "13:18",
+     "type": "kill",
+     "subtype": null,
+     "team": "red",
+     "killer": "red_mid",
+     "victims": [
+      "blue_jungle"
+     ],
+     "assists": [
+      "red_bot",
+      "red_jungle",
+      "red_support"
+     ],
+     "tags": [],
+     "area": "river",
+     "start_sec": 1204.268,
+     "end_sec": 1215.916,
+     "on_screen": "live",
+     "scene": "c2",
+     "replay": {
+      "start_sec": 1273.267,
+      "end_sec": 1307.333,
+      "cuts": [
+       "cut-38",
+       "cut-39"
+      ]
+     },
+     "score": {
+      "blue": 2,
+      "red": 3
+     }
+    },
+    {
+     "event_id": 10,
+     "t": 1248.887,
+     "game_time": "13:58",
+     "type": "kill",
+     "subtype": null,
+     "team": "blue",
+     "killer": "blue_bot",
+     "victims": [
+      "red_bot"
+     ],
+     "assists": [
+      "blue_support"
+     ],
+     "tags": [],
+     "area": "mid_lane",
+     "start_sec": 1240.872,
+     "end_sec": 1254.184,
+     "on_screen": "live",
+     "scene": "c3",
+     "replay": {
+      "start_sec": 1273.267,
+      "end_sec": 1307.333,
+      "cuts": [
+       "cut-38",
+       "cut-39"
+      ]
+     },
+     "score": {
+      "blue": 3,
+      "red": 3
+     }
+    },
+    {
+     "event_id": 11,
+     "t": 1320.492,
+     "game_time": "15:10",
+     "type": "kill",
+     "subtype": null,
+     "team": "red",
+     "killer": "red_jungle",
+     "victims": [
+      "blue_bot"
+     ],
+     "assists": [
+      "red_bot",
+      "red_support"
+     ],
+     "tags": [],
+     "area": "mid_lane",
+     "start_sec": 1314.04,
+     "end_sec": 1324.0,
+     "on_screen": "live",
+     "scene": "c4",
+     "replay": {
+      "start_sec": 1370.733,
+      "end_sec": 1405.467,
+      "cuts": [
+       "cut-45"
+      ]
+     },
+     "score": {
+      "blue": 3,
+      "red": 4
+     }
+    },
+    {
+     "event_id": 12,
+     "t": 1327.738,
+     "game_time": "15:17",
+     "type": "kill",
+     "subtype": null,
+     "team": "blue",
+     "killer": "blue_support",
+     "victims": [
+      "red_jungle"
+     ],
+     "assists": [
+      "blue_bot"
+     ],
+     "tags": [],
+     "area": "blue_jungle",
+     "start_sec": 1323.12,
+     "end_sec": 1330.738,
+     "on_screen": "live",
+     "scene": "c4",
+     "replay": {
+      "start_sec": 1370.733,
+      "end_sec": 1405.467,
+      "cuts": [
+       "cut-45"
+      ]
+     },
+     "score": {
+      "blue": 4,
+      "red": 4
+     }
+    },
+    {
+     "event_id": 13,
+     "t": 1373.593,
+     "game_time": "16:03",
+     "type": "objective",
+     "subtype": "herald",
+     "team": "blue",
+     "killer": "blue_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "baron_pit",
+     "start_sec": 1370.733,
+     "end_sec": 1377.968,
+     "on_screen": "replay",
+     "scene": null,
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 14,
+     "t": 1423.872,
+     "game_time": "16:53",
+     "type": "objective",
+     "subtype": "dragon:water",
+     "team": "red",
+     "killer": "red_jungle",
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": "dragon_pit",
+     "start_sec": 1417.976,
+     "end_sec": 1426.872,
+     "on_screen": "live",
+     "scene": "c5",
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 15,
+     "t": 1452.0,
+     "game_time": "17:22",
+     "type": "tower",
+     "subtype": null,
+     "team": "red",
+     "killer": null,
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": null,
+     "start_sec": 1449.433,
+     "end_sec": 1458.084,
+     "on_screen": "live",
+     "scene": null,
+     "replay": null,
+     "score": null
+    },
+    {
+     "event_id": 16,
+     "t": 1495.0,
+     "game_time": "18:05",
+     "type": "tower",
+     "subtype": null,
+     "team": "red",
+     "killer": null,
+     "victims": [],
+     "assists": [],
+     "tags": [],
+     "area": null,
+     "start_sec": 1490.692,
+     "end_sec": 1499.968,
+     "on_screen": "live",
+     "scene": null,
+     "replay": null,
+     "score": null
+    }
+   ],
+   "candidates": [
+    {
+     "id": "c1",
+     "cuts": [
+      "cut-19",
+      "cut-20",
+      "cut-21"
+     ],
+     "kind": "live",
+     "start_sec": 1022.333,
+     "end_sec": 1093.233,
+     "duration_sec": 70.9,
+     "events": [
+      {
+       "id": 4,
+       "t": 1028.787,
+       "type": "kill",
+       "subtype": null,
+       "team": "red",
+       "tags": [
+        "first_blood"
+       ]
+      },
+      {
+       "id": 5,
+       "t": 1069.064,
+       "type": "objective",
+       "subtype": "dragon:earth",
+       "team": "blue",
+       "tags": []
+      },
+      {
+       "id": 6,
+       "t": 1076.323,
+       "type": "kill",
+       "subtype": null,
+       "team": "blue",
+       "tags": []
+      },
+      {
+       "id": 7,
+       "t": 1081.203,
+       "type": "kill",
+       "subtype": null,
+       "team": "blue",
+       "tags": []
+      }
+     ],
+     "lines": [
+      "지지고, 하지만.",
+      "리오 쪽?",
+      "네, 그때 쫓아가면서 때리며",
+      "네",
+      "그리고",
+      "올려산박!",
+      "아깝기 때문에",
+      "그리고 다시 나가죠?",
+      "네",
+      "자, 금방 드래곤 쪽 시하 잡는 과정에서 성과를 냈어요, 일단.",
+      "가스 퍼블이 나왔습니다.",
+      "그리고 럼블이 오기는 왔는데 사실 이 퀄도 없는 럼블이고 갈리오가 여전히 순간 이동이 있어서 그대로 젠지가 용해지게 해도 부담되는 느낌도 있거든요.",
+      "그렇죠.",
+      "일단 용둥지에 배치되어 있긴 합니다만 바이가 이거 치는데 이거 괜찮겠습니까?",
+      "나피리도 멀리지 않고요.",
+      "친다!",
+      "친다! 친다!",
+      "네.",
+      "나피리 이거 먹고 와. 어차피 혼자 치고 있어.",
+      "우리 여차 하면 갈리오도...",
+      "그리고 갈리오 궁닥 보고 있어요, 내려오고 있어.",
+      "인장 없는데 나피리가 강타가 없어서요.",
+      "그래서 고정각을 봐야 될 것 같은데.",
+      "강타 1번 칫근인데요.",
+      "물었으면 싸워야 돼요.",
+      "여기까지 왔으면 바로 뒤로 먹었고요.",
+      "갈리오는 위에 떨어집니다.",
+      "나이제 아래쪽 나피리.",
+      "사람이 못 뗄 수 있으면 가를 잡고.",
+      "벗도 됐고 체니어 파가 셀프 체니어 파가 됐어요.",
+      "캐니언은 버텼어요.",
+      "이렇게 되면.",
+      "젠지.",
+      "한 박에 2포인트 먹습니다.",
+      "순간적인 교전 집중력이 정말 좋았죠.",
+      "한화생명 입장에서도 상대가 바로 이렇게 대놓고 칠 거라고 생각은 좀 못했던 것 같아요."
+     ],
+     "rank": 1,
+     "title": "캐니언의 용 반격",
+     "titles": [
+      "캐니언의 용 반격",
+      "캐니언 용 획득",
+      "룰러 루시안 킬"
+     ],
+     "reason": "퍼스트 블러드 이후 드래곤 획득과 2연속 킬로 교전에서 대승함",
+     "clip_start_sec": 1022.6,
+     "clip_end_sec": 1088.992,
+     "source": "llm",
+     "warnings": []
+    },
+    {
+     "id": "c2",
+     "cuts": [
+      "cut-30",
+      "cut-31",
+      "cut-32",
+      "cut-33",
+      "cut-34"
+     ],
+     "kind": "live",
+     "start_sec": 1183.267,
+     "end_sec": 1240.0,
+     "duration_sec": 56.73,
+     "events": [
+      {
+       "id": 8,
+       "t": 1194.958,
+       "type": "kill",
+       "subtype": null,
+       "team": "red",
+       "tags": []
+      },
+      {
+       "id": 9,
+       "t": 1208.348,
+       "type": "kill",
+       "subtype": null,
+       "team": "red",
+       "tags": []
+      }
+     ],
+     "lines": [
+      "그래서 일단 바텀들이 한 번 적당히 라인 관리를 하고 정비를 해야 되는",
+      "투식 구간이 필요한 건데 라인 한번 노려보고 있을 때",
+      "한 캐럿만으로 라이즈 쪽",
+      "연결됐으면 빨리 타는 것 같습니다",
+      "근데 이거를 이렇게 들어올 거라고 진짜 생각하기가 너무 어려웠을 것 같은데요?",
+      "자 정지명료는 일부 직전 때 들어갈 수 있습니까? 개념!",
+      "더 가나요?",
+      "내 앞! 중억이! 근데 앞은!",
+      "오히려 빨려들어갔죠?",
+      "기절!",
+      "아 사실 라이즈가 엄청 연한 픽도 아니고 아무리 스펠이 없다고 해도 여기 미드 쪽",
+      "다이바이퍼라고 생각하기 어렵거든요. 그렇죠. 체력 관리가 아예 안 된 것도 아니고. 맞습니다. 생다이바이퍼를 작아낸 다음에",
+      "방격하는 케녁까지 같이 물어버렸습니다. 그래서 상황만 봤을 때는 바텀들 그냥 정비하자의 느낌이었는데 원래",
+      "그런 사이턴의 디테일을 살리는 게 또 강팀 들간의 대결인 거잖아요. 거기 다시 하나씩만 있을까 뚫었는데 그 뚫린 걸 또 수습을 하려고 하다가 더 말린 거예요. 그렇죠.",
+      "이런 팀들이 동시에 여러 군대에 작전이 벌어집니다.",
+      "귀한과 싸움이 동시에 일어날 수 있어요."
+     ],
+     "rank": 2,
+     "title": "카나비 미드 기습",
+     "titles": [
+      "카나비 미드 기습",
+      "제카 오리아나 킬",
+      "카나비 연속 킬"
+     ],
+     "reason": "미드 다이브로 쵸비와 캐니언을 연속 처치하며 골드 차이를 크게 벌림",
+     "clip_start_sec": 1188.248,
+     "clip_end_sec": 1228.376,
+     "source": "llm",
+     "warnings": []
+    },
+    {
+     "id": "c4",
+     "cuts": [
+      "cut-40",
+      "cut-41"
+     ],
+     "kind": "live",
+     "start_sec": 1308.133,
+     "end_sec": 1342.233,
+     "duration_sec": 34.1,
+     "events": [
+      {
+       "id": 11,
+       "t": 1320.492,
+       "type": "kill",
+       "subtype": null,
+       "team": "red",
+       "tags": []
+      },
+      {
+       "id": 12,
+       "t": 1327.738,
+       "type": "kill",
+       "subtype": null,
+       "team": "blue",
+       "tags": []
+      }
+     ],
+     "lines": [
+      "그래야 국무기 가기 나오니까요",
+      "대기합 있던",
+      "하나 100명, 윤런체로가 뺐습니다만 룰러가 또 저항갑...",
+      "어? 같이 올렸어요?",
+      "아우!",
+      "운명을 얻었다!",
+      "아 나 손 안 됐고요",
+      "와...",
+      "윤런을 잡았어",
+      "아 윤런을 잡았으니까",
+      "진라이트의 칼각이었죠?",
+      "한 번 더!",
+      "어!",
+      "어!",
+      "어어!",
+      "아!",
+      "와아!",
+      "듀오로 양서포시.",
+      "양서포 딜라이 툴.",
+      "아니 듀오가 또 마무리를 이렇게 덮췄을 넣어요?",
+      "그렇죠.",
+      "개가 물러오는데 입에다 고무에 던졌어요.",
+      "그러니까 바로 공천으로 갈 수밖에 없거든요.",
+      "그렇습니다."
+     ],
+     "rank": 3,
+     "title": "듀로의 즉시 복수",
+     "titles": [
+      "듀로의 즉시 복수",
+      "듀로 밀리오 반격",
+      "카나비 룰러 처치"
+     ],
+     "reason": "룰러가 잡힌 직후 서포터 듀로가 곧바로 나피리를 잡아내는 명장면",
+     "clip_start_sec": 1313.54,
+     "clip_end_sec": 1339.772,
+     "source": "llm",
+     "warnings": []
+    },
+    {
+     "id": "c3",
+     "cuts": [
+      "cut-35"
+     ],
+     "kind": "live",
+     "start_sec": 1240.8,
+     "end_sec": 1256.533,
+     "duration_sec": 15.73,
+     "events": [
+      {
+       "id": 10,
+       "t": 1248.887,
+       "type": "kill",
+       "subtype": null,
+       "team": "blue",
+       "tags": []
+      }
+     ],
+     "lines": [
+      "다시 보겠습니다. 미도, 마슨전은 불피해오사실상, 쵸비가 타워.",
+      "이 상황을 다시 봐도 이 선택을 할 거라고 예상합니다.",
+      "와, 타워!",
+      "와, 타워!",
+      "아니, 아까부터 쏘는 게 심각진 않았는데.",
+      "땅곤청, 물른발."
+     ],
+     "rank": 4,
+     "title": "룰러 루시안 솔킬",
+     "titles": [
+      "룰러 루시안 솔킬",
+      "룰러의 타워 다이브",
+      "룰러 케이틀린 처치"
+     ],
+     "reason": "룰러가 상대 원딜을 타워 앞에서 단독 처치한 날카로운 킬",
+     "clip_start_sec": 1240.8,
+     "clip_end_sec": 1254.684,
+     "source": "llm",
+     "warnings": []
+    },
+    {
+     "id": "c5",
+     "cuts": [
+      "cut-46",
+      "cut-47",
+      "cut-48",
+      "cut-49",
+      "cut-50"
+     ],
+     "kind": "live",
+     "start_sec": 1405.467,
+     "end_sec": 1440.3,
+     "duration_sec": 34.83,
+     "events": [
+      {
+       "id": 14,
+       "t": 1423.872,
+       "type": "objective",
+       "subtype": "dragon:water",
+       "team": "red",
+       "tags": []
+      }
+     ],
+     "lines": [
+      "그래서 하나씩 명은 먹고 그 대신 사이드 쪽에서 젠지도 약간 돈을 벌 생각으로 보입니다.",
+      "자, 지금 초비가 위쪽에 있다는 것은 그런 본인들의 전수를 읽을 수 있는 부분이긴 합니다.",
+      "제우스와 맞서고 있습니다.",
+      "이게 뱀픽 단계 때 포니의 설이 한번 말씀하셨는데",
+      "결국에 지금 라이너들이 APB 중에 높아서",
+      "달리오픽이 사이드에 있으면 안정감이 굉장히 좋은 편이긴 해요",
+      "웬만하면 잘 안 뚫립니다.",
+      "그러니까 그런 거 대비 럼블 같은 경우에는",
+      "3명, 3명이 뒤에 주장했다까지!",
+      "어디로 갑니까?",
+      "이퀄!",
+      "버텼고요!",
+      "이게 그냥 어디까지 들어오지 견적잡기가 힘드니까",
+      "좀 많이 무서워요."
+     ],
+     "rank": 5,
+     "title": "카나비 용 확보",
+     "titles": [
+      "카나비 용 확보",
+      "카나비 드래곤 처치",
+      "제우스 갈리오 생존"
+     ],
+     "reason": "드래곤 오브젝트 획득과 탑에서의 다이브 수비가 이루어짐",
+     "clip_start_sec": 1420.416,
+     "clip_end_sec": 1437.04,
+     "source": "llm+fixed",
+     "warnings": []
+    }
+   ]
+  },
+  "timeline_events": [
+   {
+    "start_sec": 918.877,
+    "end_sec": 918.877,
+    "id": 1,
+    "type": "objective",
+    "subtype": "grubs",
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 0,
+    "value_after": 1,
+    "game_time": "08:28",
+    "players": {
+     "killer": [
+      "GEN Canyon"
+     ]
+    },
+    "line_ids": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "evidence": [
+     "opgg grubs 08:28"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 4790,
+     "y": 10182
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 924.054,
+    "end_sec": 924.054,
+    "id": 2,
+    "type": "objective",
+    "subtype": "grubs",
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 1,
+    "value_after": 2,
+    "game_time": "08:34",
+    "players": {
+     "killer": [
+      "GEN Canyon"
+     ]
+    },
+    "line_ids": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13
+    ],
+    "evidence": [
+     "opgg grubs 08:34"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 5038,
+     "y": 10275
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 945.993,
+    "end_sec": 945.993,
+    "id": 3,
+    "type": "objective",
+    "subtype": "grubs",
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 0,
+    "value_after": 1,
+    "game_time": "08:55",
+    "players": {
+     "killer": [
+      "HLE Kanavi"
+     ]
+    },
+    "line_ids": [
+     17,
+     18,
+     19
+    ],
+    "evidence": [
+     "opgg grubs 08:55"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 4842,
+     "y": 10638
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 1028.787,
+    "end_sec": 1028.787,
+    "id": 4,
+    "type": "kill",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 0,
+    "value_after": 1,
+    "game_time": "10:18",
+    "players": {
+     "killer": [
+      "HLE Gumayusi"
+     ],
+     "victims": [
+      "GEN Duro"
+     ],
+     "assists": [
+      "HLE Kanavi",
+      "HLE Delight"
+     ]
+    },
+    "line_ids": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45
+    ],
+    "evidence": [
+     "opgg kill 10:18"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 11221,
+     "y": 3294
+    },
+    "ocr_lag_sec": 1.21
+   },
+   {
+    "start_sec": 1069.064,
+    "end_sec": 1069.064,
+    "id": 5,
+    "type": "objective",
+    "subtype": "dragon:earth",
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 2,
+    "value_after": 3,
+    "game_time": "10:59",
+    "players": {
+     "killer": [
+      "GEN Canyon"
+     ]
+    },
+    "line_ids": [
+     58,
+     59,
+     60,
+     61,
+     62,
+     63
+    ],
+    "evidence": [
+     "opgg dragon 10:59"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 9861,
+     "y": 4415
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 1076.323,
+    "end_sec": 1076.323,
+    "id": 6,
+    "type": "kill",
+    "subtype": null,
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 0,
+    "value_after": 1,
+    "game_time": "11:06",
+    "players": {
+     "killer": [
+      "GEN Ruler"
+     ]
+    },
+    "line_ids": [
+     62,
+     63,
+     64,
+     65,
+     66,
+     67
+    ],
+    "evidence": [
+     "opgg kill 11:06"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 10218,
+     "y": 5639
+    },
+    "ocr_lag_sec": 1.68
+   },
+   {
+    "start_sec": 1081.203,
+    "end_sec": 1081.203,
+    "id": 7,
+    "type": "kill",
+    "subtype": null,
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 1,
+    "value_after": 2,
+    "game_time": "11:11",
+    "players": {
+     "killer": [
+      "GEN Chovy"
+     ]
+    },
+    "line_ids": [
+     64,
+     65,
+     66,
+     67,
+     68,
+     69
+    ],
+    "evidence": [
+     "opgg kill 11:11"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 11319,
+     "y": 5654
+    },
+    "ocr_lag_sec": 1.8
+   },
+   {
+    "start_sec": 1194.958,
+    "end_sec": 1194.958,
+    "id": 8,
+    "type": "kill",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 1,
+    "value_after": 2,
+    "game_time": "13:04",
+    "players": {
+     "killer": [
+      "HLE Kanavi"
+     ],
+     "victims": [
+      "GEN Chovy"
+     ],
+     "assists": [
+      "HLE Zeka"
+     ]
+    },
+    "line_ids": [
+     98,
+     99,
+     100,
+     101
+    ],
+    "evidence": [
+     "opgg kill 13:04"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 5300,
+     "y": 5841
+    },
+    "ocr_lag_sec": 2.04
+   },
+   {
+    "start_sec": 1208.348,
+    "end_sec": 1208.348,
+    "id": 9,
+    "type": "kill",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 2,
+    "value_after": 3,
+    "game_time": "13:18",
+    "players": {
+     "killer": [
+      "HLE Zeka"
+     ],
+     "victims": [
+      "GEN Canyon"
+     ],
+     "assists": [
+      "HLE Gumayusi",
+      "HLE Kanavi",
+      "HLE Delight"
+     ]
+    },
+    "line_ids": [
+     102,
+     103,
+     104,
+     105,
+     106,
+     107
+    ],
+    "evidence": [
+     "opgg kill 13:18"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 6227,
+     "y": 7597
+    },
+    "ocr_lag_sec": 1.65
+   },
+   {
+    "start_sec": 1248.887,
+    "end_sec": 1248.887,
+    "id": 10,
+    "type": "kill",
+    "subtype": null,
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 2,
+    "value_after": 3,
+    "game_time": "13:58",
+    "players": {
+     "killer": [
+      "GEN Ruler"
+     ],
+     "victims": [
+      "HLE Gumayusi"
+     ],
+     "assists": [
+      "GEN Duro"
+     ]
+    },
+    "line_ids": [
+     113,
+     114,
+     115,
+     116,
+     117
+    ],
+    "evidence": [
+     "opgg kill 13:58"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 9127,
+     "y": 8960
+    },
+    "ocr_lag_sec": 1.11
+   },
+   {
+    "start_sec": 1320.492,
+    "end_sec": 1320.492,
+    "id": 11,
+    "type": "kill",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 3,
+    "value_after": 4,
+    "game_time": "15:10",
+    "players": {
+     "killer": [
+      "HLE Kanavi"
+     ],
+     "victims": [
+      "GEN Ruler"
+     ],
+     "assists": [
+      "HLE Gumayusi",
+      "HLE Delight"
+     ]
+    },
+    "line_ids": [
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148
+    ],
+    "evidence": [
+     "opgg kill 15:10"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 6529,
+     "y": 7105
+    },
+    "ocr_lag_sec": 1.51
+   },
+   {
+    "start_sec": 1327.738,
+    "end_sec": 1327.738,
+    "id": 12,
+    "type": "kill",
+    "subtype": null,
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 3,
+    "value_after": 4,
+    "game_time": "15:17",
+    "players": {
+     "killer": [
+      "GEN Duro"
+     ],
+     "victims": [
+      "HLE Kanavi"
+     ],
+     "assists": [
+      "GEN Ruler"
+     ]
+    },
+    "line_ids": [
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153
+    ],
+    "evidence": [
+     "opgg kill 15:17"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 4856,
+     "y": 6203
+    },
+    "ocr_lag_sec": 1.26
+   },
+   {
+    "start_sec": 1373.593,
+    "end_sec": 1373.593,
+    "id": 13,
+    "type": "objective",
+    "subtype": "herald",
+    "team": "blue",
+    "team_name": "GEN",
+    "value_before": 3,
+    "value_after": 4,
+    "game_time": "16:03",
+    "players": {
+     "killer": [
+      "GEN Canyon"
+     ]
+    },
+    "line_ids": [
+     168,
+     169,
+     170,
+     171
+    ],
+    "evidence": [
+     "opgg herald 16:03"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 4642,
+     "y": 9980
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 1423.872,
+    "end_sec": 1423.872,
+    "id": 14,
+    "type": "objective",
+    "subtype": "dragon:water",
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 1,
+    "value_after": 2,
+    "game_time": "16:53",
+    "players": {
+     "killer": [
+      "HLE Kanavi"
+     ]
+    },
+    "line_ids": [
+     185,
+     186,
+     187,
+     188
+    ],
+    "evidence": [
+     "opgg dragon 16:53"
+    ],
+    "source": "opgg",
+    "position": {
+     "x": 9858,
+     "y": 4421
+    },
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 1452.0,
+    "end_sec": 1452.0,
+    "id": 15,
+    "type": "tower",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 0,
+    "value_after": 1,
+    "game_time": "17:22",
+    "players": {},
+    "line_ids": [
+     199,
+     200,
+     201,
+     202
+    ],
+    "evidence": [
+     "towers/red 0→1 @1452.0"
+    ],
+    "source": "ocr",
+    "position": null,
+    "ocr_lag_sec": null
+   },
+   {
+    "start_sec": 1495.0,
+    "end_sec": 1495.0,
+    "id": 16,
+    "type": "tower",
+    "subtype": null,
+    "team": "red",
+    "team_name": "HLE",
+    "value_before": 1,
+    "value_after": 2,
+    "game_time": "18:05",
+    "players": {},
+    "line_ids": [
+     212,
+     213,
+     214,
+     215
+    ],
+    "evidence": [
+     "towers/red 1→2 @1495.0"
+    ],
+    "source": "ocr",
+    "position": null,
+    "ocr_lag_sec": null
+   }
+  ],
   "segment_types": {
    "phase": {
     "description": "큰 구간. game(경기 00:00 ~ 끝, 리플레이·캠 포함) · draft(밴픽) · postgame(경기 뒤 통계·하이라이트) · countdown(세트 사이 대기) · break(그 밖)",
@@ -434,7 +2412,7 @@
      },
      "lines": {
       "type": "list[object]",
-      "description": "해설 대사 {id, from_sec, to_sec, text, raw?, fixes?}"
+      "description": "해설 대사 {id, from_sec, to_sec, text, language, raw?, fixes?}"
      },
      "state": {
       "type": "object",
@@ -477,7 +2455,8 @@
         "id": 1,
         "from_sec": 900.0,
         "to_sec": 904.16,
-        "text": "이런 게 양쪽이 가지고 있는 라이너들의 퍼포먼스가 지금 합이 맞는 거고"
+        "text": "이런 게 양쪽이 가지고 있는 라이너들의 퍼포먼스가 지금 합이 맞는 거고",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -533,7 +2512,8 @@
         "id": 2,
         "from_sec": 904.16,
         "to_sec": 908.48,
-        "text": "라인 수업 타이밍이 겹치는 것도 서로가 하는 생각을 똑같이 하고 있는 거예요"
+        "text": "라인 수업 타이밍이 겹치는 것도 서로가 하는 생각을 똑같이 하고 있는 거예요",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -598,7 +2578,8 @@
         "id": 3,
         "from_sec": 909.24,
         "to_sec": 911.34,
-        "text": "그렌드 파이널 닫고 유충치고 있습니다"
+        "text": "그렌드 파이널 닫고 유충치고 있습니다",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -651,7 +2632,8 @@
         "id": 4,
         "from_sec": 911.34,
         "to_sec": 913.2,
-        "text": "이제부터 좀 걸리기 시작합니다"
+        "text": "이제부터 좀 걸리기 시작합니다",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -761,6 +2743,7 @@
         "from_sec": 913.2,
         "to_sec": 915.72,
         "text": "나피리는 아래쪽에 매치되어 있고요",
+        "language": "ko",
         "raw": "나필이는 아래쪽에 매치되어 있고요",
         "fixes": [
          {
@@ -777,6 +2760,7 @@
         "from_sec": 915.72,
         "to_sec": 918.56,
         "text": "그래서 나피리도 빨리 용템포를 맞추든가",
+        "language": "ko",
         "raw": "그래서 나필이도 빨리 용템포를 맞추든가",
         "fixes": [
          {
@@ -792,19 +2776,22 @@
         "id": 7,
         "from_sec": 918.56,
         "to_sec": 920.12,
-        "text": "아니면 상대 정도의 카정을 하든가"
+        "text": "아니면 상대 정도의 카정을 하든가",
+        "language": "ko"
        },
        {
         "id": 8,
         "from_sec": 920.12,
         "to_sec": 921.04,
-        "text": "선택해야 될 것 같아요"
+        "text": "선택해야 될 것 같아요",
+        "language": "ko"
        },
        {
         "id": 9,
         "from_sec": 921.04,
         "to_sec": 923.2,
-        "text": "지금 유충적으로 와도"
+        "text": "지금 유충적으로 와도",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -936,13 +2923,15 @@
         "id": 10,
         "from_sec": 923.2,
         "to_sec": 926.14,
-        "text": "이미 바이는 좀 기분은 괜찮다고 보거든요"
+        "text": "이미 바이는 좀 기분은 괜찮다고 보거든요",
+        "language": "ko"
        },
        {
         "id": 11,
         "from_sec": 926.14,
         "to_sec": 927.6,
         "text": "나피리 지금 미들지나고 있다",
+        "language": "ko",
         "raw": "나필이 지금 미들지나고 있다",
         "fixes": [
          {
@@ -958,7 +2947,8 @@
         "id": 12,
         "from_sec": 927.6,
         "to_sec": 928.72,
-        "text": "먹을 수 있으면 3개 다 먹자"
+        "text": "먹을 수 있으면 3개 다 먹자",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1026,19 +3016,22 @@
         "id": 13,
         "from_sec": 928.72,
         "to_sec": 930.38,
-        "text": "그건 아닌가 보네요 2개까지"
+        "text": "그건 아닌가 보네요 2개까지",
+        "language": "ko"
        },
        {
         "id": 14,
         "from_sec": 930.38,
         "to_sec": 931.78,
-        "text": "이렇게만 해도 괜찮아서"
+        "text": "이렇게만 해도 괜찮아서",
+        "language": "ko"
        },
        {
         "id": 15,
         "from_sec": 932.3,
         "to_sec": 935.12,
-        "text": "늦게라도 나가서 깔끔하게 주는 건 마른 건데"
+        "text": "늦게라도 나가서 깔끔하게 주는 건 마른 건데",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1100,13 +3093,15 @@
         "id": 16,
         "from_sec": 935.96,
         "to_sec": 938.1,
-        "text": "말씀하신 대로 바이 기분이 나쁘지 않다는게 문제죠"
+        "text": "말씀하신 대로 바이 기분이 나쁘지 않다는게 문제죠",
+        "language": "ko"
        },
        {
         "id": 17,
         "from_sec": 939.976,
         "to_sec": 943.156,
-        "text": "저번에 댓글을 걸었습니다만 열심히 따라오고 있습니다."
+        "text": "저번에 댓글을 걸었습니다만 열심히 따라오고 있습니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1174,7 +3169,8 @@
         "id": 18,
         "from_sec": 943.456,
         "to_sec": 943.916,
-        "text": "개념."
+        "text": "개념.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1271,13 +3267,15 @@
         "id": 19,
         "from_sec": 947.656,
         "to_sec": 952.716,
-        "text": "이제 다시 그러면 유충은 사라졌기 때문에 용쪽으로 전장이 옮겨지니까"
+        "text": "이제 다시 그러면 유충은 사라졌기 때문에 용쪽으로 전장이 옮겨지니까",
+        "language": "ko"
        },
        {
         "id": 20,
         "from_sec": 952.716,
         "to_sec": 954.216,
-        "text": "또 서로 간에 소압을 하고 있고요."
+        "text": "또 서로 간에 소압을 하고 있고요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1354,13 +3352,15 @@
         "id": 21,
         "from_sec": 954.216,
         "to_sec": 954.476,
-        "text": "네."
+        "text": "네.",
+        "language": "ko"
        },
        {
         "id": 22,
         "from_sec": 955.384,
         "to_sec": 958.624,
-        "text": "중유의한테 포인트 쪽으로 바텀 조합들이 움직입니다."
+        "text": "중유의한테 포인트 쪽으로 바텀 조합들이 움직입니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1419,19 +3419,22 @@
         "id": 23,
         "from_sec": 959.704,
         "to_sec": 965.784,
-        "text": "바드가 이게 관문을 써서 넘어온 거라서 방등은 위치가 굉장히 위험했죠."
+        "text": "바드가 이게 관문을 써서 넘어온 거라서 방등은 위치가 굉장히 위험했죠.",
+        "language": "ko"
        },
        {
         "id": 24,
         "from_sec": 965.844,
         "to_sec": 968.124,
-        "text": "관문 타고 다시 빠질 수 없었고요. 천매를 썼습니다."
+        "text": "관문 타고 다시 빠질 수 없었고요. 천매를 썼습니다.",
+        "language": "ko"
        },
        {
         "id": 25,
         "from_sec": 968.564,
         "to_sec": 975.424,
         "text": "그리고 서로 위치가 재정비되는 과정이라 탑하톤이 바쁘거든요. 왔다 갔다 그런 상태에서 럼블이 지나가면서 한번 성과해 냈죠.",
+        "language": "ko",
         "raw": "그리고 서로 위치가 재정비되는 과정이라 탑하톤이 바쁘거든요. 왔다 갔다 그런 상태에서 런블이 지나가면서 한번 성과해 냈죠.",
         "fixes": [
          {
@@ -1530,13 +3533,15 @@
         "id": 26,
         "from_sec": 978.088,
         "to_sec": 986.288,
-        "text": "이론을 와중에 여전히 탑솔로들은 들다 순간이동이 있고 용 쪽의 주인은 아직 가려지지 않고 계속 저기가 치열할 것으로 보냈다."
+        "text": "이론을 와중에 여전히 탑솔로들은 들다 순간이동이 있고 용 쪽의 주인은 아직 가려지지 않고 계속 저기가 치열할 것으로 보냈다.",
+        "language": "ko"
        },
        {
         "id": 27,
         "from_sec": 986.288,
         "to_sec": 989.708,
-        "text": "서로 욕심을 낼 수 있습니다. 아래쪽 천용이 되겠는데요."
+        "text": "서로 욕심을 낼 수 있습니다. 아래쪽 천용이 되겠는데요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1637,7 +3642,8 @@
         "id": 28,
         "from_sec": 990.616,
         "to_sec": 997.336,
-        "text": "그렇다는 얘기는 결국 라이즈까지 전멸이 무난하게 돌아오고 나면 또 한 번 바텀에서 어떻게 불어내냐의 문제일 것 같아요."
+        "text": "그렇다는 얘기는 결국 라이즈까지 전멸이 무난하게 돌아오고 나면 또 한 번 바텀에서 어떻게 불어내냐의 문제일 것 같아요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1696,19 +3702,22 @@
         "id": 29,
         "from_sec": 997.376,
         "to_sec": 1004.756,
-        "text": "결국 드래곤과 이어지는 건 바텀이고 바텀 주도권을 아까부터 계속 드리기환을 주도해 주기 위해서 룰러가 노력을 많이 하고요."
+        "text": "결국 드래곤과 이어지는 건 바텀이고 바텀 주도권을 아까부터 계속 드리기환을 주도해 주기 위해서 룰러가 노력을 많이 하고요.",
+        "language": "ko"
        },
        {
         "id": 30,
         "from_sec": 1004.956,
         "to_sec": 1005.916,
-        "text": "야무지게 때렸습니다."
+        "text": "야무지게 때렸습니다.",
+        "language": "ko"
        },
        {
         "id": 31,
         "from_sec": 1006.096,
         "to_sec": 1009.096,
-        "text": "무마요즈 체력은 4분의 1이다. 어쩔래? 욕 먹을까?"
+        "text": "무마요즈 체력은 4분의 1이다. 어쩔래? 욕 먹을까?",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1797,7 +3806,8 @@
         "id": 32,
         "from_sec": 1009.756,
         "to_sec": 1016.396,
-        "text": "그러니까 이게 결국 아드 같은 핏도 변수에는 강하일지 몰라도 그냥 무난하게 가면 밀리오가 할 수 있는 게 많거든요."
+        "text": "그러니까 이게 결국 아드 같은 핏도 변수에는 강하일지 몰라도 그냥 무난하게 가면 밀리오가 할 수 있는 게 많거든요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -1911,19 +3921,22 @@
         "id": 33,
         "from_sec": 1018.62,
         "to_sec": 1020.12,
-        "text": "밀어지는 버프가 가능하겠습니까?"
+        "text": "밀어지는 버프가 가능하겠습니까?",
+        "language": "ko"
        },
        {
         "id": 34,
         "from_sec": 1020.34,
         "to_sec": 1021.02,
-        "text": "일단 이 걸 깔고."
+        "text": "일단 이 걸 깔고.",
+        "language": "ko"
        },
        {
         "id": 35,
         "from_sec": 1021.26,
         "to_sec": 1022.34,
-        "text": "이게 하나 한번 세게 오는 걸로."
+        "text": "이게 하나 한번 세게 오는 걸로.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -2077,73 +4090,85 @@
         "id": 36,
         "from_sec": 1023.1,
         "to_sec": 1023.98,
-        "text": "지지고, 하지만."
+        "text": "지지고, 하지만.",
+        "language": "ko"
        },
        {
         "id": 37,
         "from_sec": 1024.888,
         "to_sec": 1025.308,
-        "text": "리오 쪽?"
+        "text": "리오 쪽?",
+        "language": "ko"
        },
        {
         "id": 38,
         "from_sec": 1025.568,
         "to_sec": 1026.608,
-        "text": "네, 그때 쫓아가면서 때리며"
+        "text": "네, 그때 쫓아가면서 때리며",
+        "language": "ko"
        },
        {
         "id": 39,
         "from_sec": 1026.608,
         "to_sec": 1026.968,
-        "text": "네"
+        "text": "네",
+        "language": "ko"
        },
        {
         "id": 40,
         "from_sec": 1026.968,
         "to_sec": 1027.628,
-        "text": "그리고"
+        "text": "그리고",
+        "language": "ko"
        },
        {
         "id": 41,
         "from_sec": 1027.628,
         "to_sec": 1028.808,
-        "text": "올려산박!"
+        "text": "올려산박!",
+        "language": "ko"
        },
        {
         "id": 42,
         "from_sec": 1029.448,
         "to_sec": 1030.348,
-        "text": "아깝기 때문에"
+        "text": "아깝기 때문에",
+        "language": "ko"
        },
        {
         "id": 43,
         "from_sec": 1031.128,
         "to_sec": 1031.888,
-        "text": "그리고 다시 나가죠?"
+        "text": "그리고 다시 나가죠?",
+        "language": "ko"
        },
        {
         "id": 44,
         "from_sec": 1031.908,
         "to_sec": 1032.008,
-        "text": "네"
+        "text": "네",
+        "language": "ko"
        },
        {
         "id": 45,
         "from_sec": 1032.936,
         "to_sec": 1036.376,
-        "text": "자, 금방 드래곤 쪽 시하 잡는 과정에서 성과를 냈어요, 일단."
+        "text": "자, 금방 드래곤 쪽 시하 잡는 과정에서 성과를 냈어요, 일단.",
+        "language": "ko"
        },
        {
         "id": 46,
         "from_sec": 1036.596,
         "to_sec": 1037.576,
-        "text": "가스 퍼블이 나왔습니다."
+        "text": "가스 퍼블이 나왔습니다.",
+        "language": "ko"
        },
        {
         "id": 47,
         "from_sec": 1037.876,
         "to_sec": 1046.076,
         "text": "그리고 럼블이 오기는 왔는데 사실 이 퀄도 없는 럼블이고 갈리오가 여전히 순간 이동이 있어서 그대로 젠지가 용해지게 해도 부담되는 느낌도 있거든요.",
+        "language": "ko",
         "raw": "그리고 런블이 오기는 왔는데 사실 이 퀄도 없는 런블이고 갈리오가 여전히 순간 이동이 있어서 그대로 젠지가 용해지게 해도 부담되는 느낌도 있거든요.",
         "fixes": [
          {
@@ -2166,13 +4191,15 @@
         "id": 48,
         "from_sec": 1046.396,
         "to_sec": 1046.556,
-        "text": "그렇죠."
+        "text": "그렇죠.",
+        "language": "ko"
        },
        {
         "id": 49,
         "from_sec": 1047.136,
         "to_sec": 1050.016,
-        "text": "일단 용둥지에 배치되어 있긴 합니다만 바이가 이거 치는데 이거 괜찮겠습니까?"
+        "text": "일단 용둥지에 배치되어 있긴 합니다만 바이가 이거 치는데 이거 괜찮겠습니까?",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -2461,6 +4488,7 @@
         "from_sec": 1050.136,
         "to_sec": 1051.176,
         "text": "나피리도 멀리지 않고요.",
+        "language": "ko",
         "raw": "나필이도 멀리지 않고요.",
         "fixes": [
          {
@@ -2476,25 +4504,29 @@
         "id": 51,
         "from_sec": 1051.616,
         "to_sec": 1051.796,
-        "text": "친다!"
+        "text": "친다!",
+        "language": "ko"
        },
        {
         "id": 52,
         "from_sec": 1051.936,
         "to_sec": 1052.556,
-        "text": "친다! 친다!"
+        "text": "친다! 친다!",
+        "language": "ko"
        },
        {
         "id": 53,
         "from_sec": 1052.816,
         "to_sec": 1052.956,
-        "text": "네."
+        "text": "네.",
+        "language": "ko"
        },
        {
         "id": 54,
         "from_sec": 1053.216,
         "to_sec": 1055.116,
         "text": "나피리 이거 먹고 와. 어차피 혼자 치고 있어.",
+        "language": "ko",
         "raw": "나필이 이거 먹고 와. 어차피 혼자 치고 있어.",
         "fixes": [
          {
@@ -2510,19 +4542,22 @@
         "id": 55,
         "from_sec": 1055.736,
         "to_sec": 1057.816,
-        "text": "우리 여차 하면 갈리오도..."
+        "text": "우리 여차 하면 갈리오도...",
+        "language": "ko"
        },
        {
         "id": 56,
         "from_sec": 1057.816,
         "to_sec": 1059.656,
-        "text": "그리고 갈리오 궁닥 보고 있어요, 내려오고 있어."
+        "text": "그리고 갈리오 궁닥 보고 있어요, 내려오고 있어.",
+        "language": "ko"
        },
        {
         "id": 57,
         "from_sec": 1060.6,
         "to_sec": 1062.66,
         "text": "인장 없는데 나피리가 강타가 없어서요.",
+        "language": "ko",
         "raw": "인장 없는데 나필이가 강타가 없어서요.",
         "fixes": [
          {
@@ -2538,31 +4573,36 @@
         "id": 58,
         "from_sec": 1062.74,
         "to_sec": 1064.64,
-        "text": "그래서 고정각을 봐야 될 것 같은데."
+        "text": "그래서 고정각을 봐야 될 것 같은데.",
+        "language": "ko"
        },
        {
         "id": 59,
         "from_sec": 1065.38,
         "to_sec": 1066.48,
-        "text": "강타 1번 칫근인데요."
+        "text": "강타 1번 칫근인데요.",
+        "language": "ko"
        },
        {
         "id": 60,
         "from_sec": 1066.78,
         "to_sec": 1067.8,
-        "text": "물었으면 싸워야 돼요."
+        "text": "물었으면 싸워야 돼요.",
+        "language": "ko"
        },
        {
         "id": 61,
         "from_sec": 1068.42,
         "to_sec": 1070.12,
-        "text": "여기까지 왔으면 바로 뒤로 먹었고요."
+        "text": "여기까지 왔으면 바로 뒤로 먹었고요.",
+        "language": "ko"
        },
        {
         "id": 62,
         "from_sec": 1070.44,
         "to_sec": 1071.5,
         "text": "갈리오는 위에 떨어집니다.",
+        "language": "ko",
         "raw": "달리오는 위에 떨어집니다.",
         "fixes": [
          {
@@ -2579,6 +4619,7 @@
         "from_sec": 1073.08,
         "to_sec": 1074.36,
         "text": "나이제 아래쪽 나피리.",
+        "language": "ko",
         "raw": "나이제 아래쪽 나필이.",
         "fixes": [
          {
@@ -2594,37 +4635,43 @@
         "id": 64,
         "from_sec": 1074.92,
         "to_sec": 1076.76,
-        "text": "사람이 못 뗄 수 있으면 가를 잡고."
+        "text": "사람이 못 뗄 수 있으면 가를 잡고.",
+        "language": "ko"
        },
        {
         "id": 65,
         "from_sec": 1076.98,
         "to_sec": 1078.86,
-        "text": "벗도 됐고 체니어 파가 셀프 체니어 파가 됐어요."
+        "text": "벗도 됐고 체니어 파가 셀프 체니어 파가 됐어요.",
+        "language": "ko"
        },
        {
         "id": 66,
         "from_sec": 1078.98,
         "to_sec": 1079.8,
-        "text": "캐니언은 버텼어요."
+        "text": "캐니언은 버텼어요.",
+        "language": "ko"
        },
        {
         "id": 67,
         "from_sec": 1080.3,
         "to_sec": 1081.34,
-        "text": "이렇게 되면."
+        "text": "이렇게 되면.",
+        "language": "ko"
        },
        {
         "id": 68,
         "from_sec": 1082.42,
         "to_sec": 1083.02,
-        "text": "젠지."
+        "text": "젠지.",
+        "language": "ko"
        },
        {
         "id": 69,
         "from_sec": 1084.072,
         "to_sec": 1086.052,
-        "text": "한 박에 2포인트 먹습니다."
+        "text": "한 박에 2포인트 먹습니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -2785,13 +4832,25 @@
         "id": 70,
         "from_sec": 1086.312,
         "to_sec": 1088.492,
-        "text": "순간적인 교전 집중력이 정말 좋았죠."
+        "text": "순간적인 교전 집중력이 정말 좋았죠.",
+        "language": "ko"
        },
        {
         "id": 71,
         "from_sec": 1088.592,
         "to_sec": 1093.412,
-        "text": "하나 생명 입장에서도 상대가 바로 이렇게 대놓고 칠 거라고 생각은 좀 못했던 것 같아요."
+        "text": "한화생명 입장에서도 상대가 바로 이렇게 대놓고 칠 거라고 생각은 좀 못했던 것 같아요.",
+        "language": "ko",
+        "raw": "하나 생명 입장에서도 상대가 바로 이렇게 대놓고 칠 거라고 생각은 좀 못했던 것 같아요.",
+        "fixes": [
+         {
+          "from": "하나 생명",
+          "to": "한화생명",
+          "kind": "team",
+          "slot": null,
+          "score": 0.86
+         }
+        ]
        }
       ],
       "signals": {
@@ -2862,7 +4921,8 @@
         "id": 72,
         "from_sec": 1093.832,
         "to_sec": 1100.932,
-        "text": "그래서 치니까 당황해서 이제 교전 준비를 다시 했는데 그 과정에서 뭔가 갈리오 연계, 충격파 연계 이런 것들이 맛있게 들어가지는 않았습니다."
+        "text": "그래서 치니까 당황해서 이제 교전 준비를 다시 했는데 그 과정에서 뭔가 갈리오 연계, 충격파 연계 이런 것들이 맛있게 들어가지는 않았습니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -2964,13 +5024,15 @@
         "id": 73,
         "from_sec": 1100.952,
         "to_sec": 1102.932,
-        "text": "그렇습니다. 거의 뭐 셀프 느낌이 났고 그러면서."
+        "text": "그렇습니다. 거의 뭐 셀프 느낌이 났고 그러면서.",
+        "language": "ko"
        },
        {
         "id": 74,
         "from_sec": 1103.512,
         "to_sec": 1106.012,
-        "text": "이 키를 먹었고 용까지 넘어갔습니다. 다시 보겠습니다."
+        "text": "이 키를 먹었고 용까지 넘어갔습니다. 다시 보겠습니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -3030,6 +5092,7 @@
         "from_sec": 1106.472,
         "to_sec": 1113.232,
         "text": "오히려 직전의 상황에서는 시야를 잡던 밀료가 노출이 되면서 이게 럼블이 합류까지 하게 된 게 젠지가 약간 말린 것처럼 보였거든요.",
+        "language": "ko",
         "raw": "오히려 직전의 상황에서는 시야를 잡던 밀료가 노출이 되면서 이게 런블이 합류까지 하게 된 게 젠지가 약간 말린 것처럼 보였거든요.",
         "fixes": [
          {
@@ -3045,7 +5108,8 @@
         "id": 76,
         "from_sec": 1113.472,
         "to_sec": 1118.332,
-        "text": "이 다음에 이제 어떤 스피드가 나오냐가 중요했는데 그 후 처리를 또 반대쪽에서 자란 거죠."
+        "text": "이 다음에 이제 어떤 스피드가 나오냐가 중요했는데 그 후 처리를 또 반대쪽에서 자란 거죠.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -3128,43 +5192,60 @@
         "id": 77,
         "from_sec": 1119.608,
         "to_sec": 1121.388,
-        "text": "한 명을 보내는데 결국 뒤로는 다시 왔고요."
+        "text": "한 명을 보내는데 결국 뒤로는 다시 왔고요.",
+        "language": "ko"
        },
        {
         "id": 78,
         "from_sec": 1123.08,
         "to_sec": 1128.24,
-        "text": "위에서 보시면 라이즈 쪽에 얻어로가 쏠려는데 라이즈가 전멸 유치하기 때문에 위에서 빠지고"
+        "text": "위에서 보시면 라이즈 쪽에 얻어로가 쏠려는데 라이즈가 전멸 유치하기 때문에 위에서 빠지고",
+        "language": "ko"
        },
        {
         "id": 79,
         "from_sec": 1128.24,
         "to_sec": 1131.78,
-        "text": "그 과정에서 뭐 갈리오 오리아나의 분석기들이 막 빠지고 나니까"
+        "text": "그 과정에서 뭐 갈리오 오리아나의 분석기들이 막 빠지고 나니까",
+        "language": "ko"
        },
        {
         "id": 80,
         "from_sec": 1132.648,
         "to_sec": 1133.848,
-        "text": "약간 실수도 나왔고요."
+        "text": "약간 실수도 나왔고요.",
+        "language": "ko"
        },
        {
         "id": 81,
         "from_sec": 1133.948,
         "to_sec": 1134.148,
-        "text": "그렇죠."
+        "text": "그렇죠.",
+        "language": "ko"
        },
        {
         "id": 82,
         "from_sec": 1134.568,
         "to_sec": 1135.968,
-        "text": "젠지선이 안 좋습니다."
+        "text": "젠지선이 안 좋습니다.",
+        "language": "ko"
        },
        {
         "id": 83,
         "from_sec": 1136.268,
         "to_sec": 1137.148,
-        "text": "딜라잇."
+        "text": "딜라이트.",
+        "language": "ko",
+        "raw": "딜라잇.",
+        "fixes": [
+         {
+          "from": "딜라잇",
+          "to": "딜라이트",
+          "kind": "player",
+          "slot": "red_support",
+          "score": 0.82
+         }
+        ]
        }
       ],
       "signals": {
@@ -3274,73 +5355,85 @@
         "id": 84,
         "from_sec": 1137.168,
         "to_sec": 1138.568,
-        "text": "속눈썹 가다가 녹아버렸고요."
+        "text": "속눈썹 가다가 녹아버렸고요.",
+        "language": "ko"
        },
        {
         "id": 85,
         "from_sec": 1139.848,
         "to_sec": 1145.088,
-        "text": "별거 그리고 이런 상황이 나오는게 이런게 또 바이가 가지고 있는 퀄리아바이오"
+        "text": "별거 그리고 이런 상황이 나오는게 이런게 또 바이가 가지고 있는 퀄리아바이오",
+        "language": "ko"
        },
        {
         "id": 86,
         "from_sec": 1145.16,
         "to_sec": 1146.64,
-        "text": "같이 마저, 같이 마저."
+        "text": "같이 마저, 같이 마저.",
+        "language": "ko"
        },
        {
         "id": 87,
         "from_sec": 1146.64,
         "to_sec": 1148.24,
-        "text": "아니, 야무지게 밀어냅니다."
+        "text": "아니, 야무지게 밀어냅니다.",
+        "language": "ko"
        },
        {
         "id": 88,
         "from_sec": 1148.76,
         "to_sec": 1151.38,
-        "text": "저게 결국 용서함이 된 자신감까지 얻어."
+        "text": "저게 결국 용서함이 된 자신감까지 얻어.",
+        "language": "ko"
        },
        {
         "id": 89,
         "from_sec": 1151.66,
         "to_sec": 1152.54,
-        "text": "마무리가 됩니까?"
+        "text": "마무리가 됩니까?",
+        "language": "ko"
        },
        {
         "id": 90,
         "from_sec": 1152.68,
         "to_sec": 1153.48,
-        "text": "오늘 굵고 슛으로."
+        "text": "오늘 굵고 슛으로.",
+        "language": "ko"
        },
        {
         "id": 91,
         "from_sec": 1153.7,
         "to_sec": 1156.44,
-        "text": "하지 마라 하면서 어떻게든 같이 밀어내죠."
+        "text": "하지 마라 하면서 어떻게든 같이 밀어내죠.",
+        "language": "ko"
        },
        {
         "id": 92,
         "from_sec": 1157.384,
         "to_sec": 1160.884,
-        "text": "스킬 예리하게 들어오고 또 예리하게 반격을 하는 양팀 바텀입니다."
+        "text": "스킬 예리하게 들어오고 또 예리하게 반격을 하는 양팀 바텀입니다.",
+        "language": "ko"
        },
        {
         "id": 93,
         "from_sec": 1162.632,
         "to_sec": 1165.572,
-        "text": "자, 킬도 각각 원 딜 딜을 먹었고요."
+        "text": "자, 킬도 각각 원 딜 딜을 먹었고요.",
+        "language": "ko"
        },
        {
         "id": 94,
         "from_sec": 1167.208,
         "to_sec": 1172.728,
-        "text": "본 차이가 거의 안 나는 게임이긴 한데 결과적으로 젠지가 오브젝트 컨트롤을 좀 기분 좋게 해서요."
+        "text": "본 차이가 거의 안 나는 게임이긴 한데 결과적으로 젠지가 오브젝트 컨트롤을 좀 기분 좋게 해서요.",
+        "language": "ko"
        },
        {
         "id": 95,
         "from_sec": 1173.188,
         "to_sec": 1176.868,
-        "text": "이런 치열한 게임일수록 그런 게 조금 더 크게 작용될 여지가 있긴 합니다."
+        "text": "이런 치열한 게임일수록 그런 게 조금 더 크게 작용될 여지가 있긴 합니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -3501,7 +5594,8 @@
         "id": 96,
         "from_sec": 1177.008,
         "to_sec": 1181.628,
-        "text": "그럼요. 오브젝트 전으로 다른 포인트, 킬 같은 것도 추가가 됐습니다 젠지."
+        "text": "그럼요. 오브젝트 전으로 다른 포인트, 킬 같은 것도 추가가 됐습니다 젠지.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -3612,7 +5706,8 @@
         "id": 97,
         "from_sec": 1184.168,
         "to_sec": 1188.748,
-        "text": "그래서 일단 바텀들이 한 번 적당히 라인 관리를 하고 정비를 해야 되는"
+        "text": "그래서 일단 바텀들이 한 번 적당히 라인 관리를 하고 정비를 해야 되는",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -3837,61 +5932,71 @@
         "id": 98,
         "from_sec": 1188.748,
         "to_sec": 1192.008,
-        "text": "투식 구간이 필요한 건데 라인 한번 노려보고 있을 때"
+        "text": "투식 구간이 필요한 건데 라인 한번 노려보고 있을 때",
+        "language": "ko"
        },
        {
         "id": 99,
         "from_sec": 1192.008,
         "to_sec": 1193.408,
-        "text": "한 캐럿만으로 라이즈 쪽"
+        "text": "한 캐럿만으로 라이즈 쪽",
+        "language": "ko"
        },
        {
         "id": 100,
         "from_sec": 1193.408,
         "to_sec": 1195.648,
-        "text": "연결됐으면 빨리 타는 것 같습니다"
+        "text": "연결됐으면 빨리 타는 것 같습니다",
+        "language": "ko"
        },
        {
         "id": 101,
         "from_sec": 1196.168,
         "to_sec": 1200.948,
-        "text": "근데 이거를 이렇게 들어올 거라고 진짜 생각하기가 너무 어려웠을 것 같은데요?"
+        "text": "근데 이거를 이렇게 들어올 거라고 진짜 생각하기가 너무 어려웠을 것 같은데요?",
+        "language": "ko"
        },
        {
         "id": 102,
         "from_sec": 1201.248,
         "to_sec": 1203.408,
-        "text": "자 정지명료는 일부 직전 때 들어갈 수 있습니까? 개념!"
+        "text": "자 정지명료는 일부 직전 때 들어갈 수 있습니까? 개념!",
+        "language": "ko"
        },
        {
         "id": 103,
         "from_sec": 1203.708,
         "to_sec": 1204.088,
-        "text": "더 가나요?"
+        "text": "더 가나요?",
+        "language": "ko"
        },
        {
         "id": 104,
         "from_sec": 1204.268,
         "to_sec": 1205.888,
-        "text": "내 앞! 중억이! 근데 앞은!"
+        "text": "내 앞! 중억이! 근데 앞은!",
+        "language": "ko"
        },
        {
         "id": 105,
         "from_sec": 1205.888,
         "to_sec": 1206.908,
-        "text": "오히려 빨려들어갔죠?"
+        "text": "오히려 빨려들어갔죠?",
+        "language": "ko"
        },
        {
         "id": 106,
         "from_sec": 1207.168,
         "to_sec": 1207.588,
-        "text": "기절!"
+        "text": "기절!",
+        "language": "ko"
        },
        {
         "id": 107,
         "from_sec": 1208.696,
         "to_sec": 1215.916,
         "text": "아 사실 라이즈가 엄청 연한 픽도 아니고 아무리 스펠이 없다고 해도 여기 미드 쪽",
+        "language": "ko",
         "raw": "아 사실 라이지가 엄청 연한 픽도 아니고 아무리 스펠이 없다고 해도 여기 미드 쪽",
         "fixes": [
          {
@@ -3907,13 +6012,15 @@
         "id": 108,
         "from_sec": 1215.916,
         "to_sec": 1221.656,
-        "text": "다이바이퍼라고 생각하기 어렵거든요. 그렇죠. 체력 관리가 아예 안 된 것도 아니고. 맞습니다. 생다이바이퍼를 작아낸 다음에"
+        "text": "다이바이퍼라고 생각하기 어렵거든요. 그렇죠. 체력 관리가 아예 안 된 것도 아니고. 맞습니다. 생다이바이퍼를 작아낸 다음에",
+        "language": "ko"
        },
        {
         "id": 109,
         "from_sec": 1221.656,
         "to_sec": 1227.876,
-        "text": "방격하는 케녁까지 같이 물어버렸습니다. 그래서 상황만 봤을 때는 바텀들 그냥 정비하자의 느낌이었는데 원래"
+        "text": "방격하는 케녁까지 같이 물어버렸습니다. 그래서 상황만 봤을 때는 바텀들 그냥 정비하자의 느낌이었는데 원래",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4077,7 +6184,8 @@
         "id": 110,
         "from_sec": 1227.876,
         "to_sec": 1235.696,
-        "text": "그런 사이턴의 디테일을 살리는 게 또 강팀 들간의 대결인 거잖아요. 거기 다시 하나씩만 있을까 뚫었는데 그 뚫린 걸 또 수습을 하려고 하다가 더 말린 거예요. 그렇죠."
+        "text": "그런 사이턴의 디테일을 살리는 게 또 강팀 들간의 대결인 거잖아요. 거기 다시 하나씩만 있을까 뚫었는데 그 뚫린 걸 또 수습을 하려고 하다가 더 말린 거예요. 그렇죠.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4136,13 +6244,15 @@
         "id": 111,
         "from_sec": 1236.296,
         "to_sec": 1238.316,
-        "text": "이런 팀들이 동시에 여러 군대에 작전이 벌어집니다."
+        "text": "이런 팀들이 동시에 여러 군대에 작전이 벌어집니다.",
+        "language": "ko"
        },
        {
         "id": 112,
         "from_sec": 1238.416,
         "to_sec": 1239.936,
-        "text": "귀한과 싸움이 동시에 일어날 수 있어요."
+        "text": "귀한과 싸움이 동시에 일어날 수 있어요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4277,37 +6387,43 @@
         "id": 113,
         "from_sec": 1240.872,
         "to_sec": 1244.472,
-        "text": "다시 보겠습니다. 미도, 마슨전은 불피해오사실상, 쵸비가 타워."
+        "text": "다시 보겠습니다. 미도, 마슨전은 불피해오사실상, 쵸비가 타워.",
+        "language": "ko"
        },
        {
         "id": 114,
         "from_sec": 1244.472,
         "to_sec": 1247.372,
-        "text": "이 상황을 다시 봐도 이 선택을 할 거라고 예상합니다."
+        "text": "이 상황을 다시 봐도 이 선택을 할 거라고 예상합니다.",
+        "language": "ko"
        },
        {
         "id": 115,
         "from_sec": 1247.372,
         "to_sec": 1248.992,
-        "text": "와, 타워!"
+        "text": "와, 타워!",
+        "language": "ko"
        },
        {
         "id": 116,
         "from_sec": 1249.072,
         "to_sec": 1250.012,
-        "text": "와, 타워!"
+        "text": "와, 타워!",
+        "language": "ko"
        },
        {
         "id": 117,
         "from_sec": 1251.864,
         "to_sec": 1254.184,
-        "text": "아니, 아까부터 쏘는 게 심각진 않았는데."
+        "text": "아니, 아까부터 쏘는 게 심각진 않았는데.",
+        "language": "ko"
        },
        {
         "id": 118,
         "from_sec": 1254.764,
         "to_sec": 1256.544,
-        "text": "땅곤청, 물른발."
+        "text": "땅곤청, 물른발.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4402,19 +6518,22 @@
         "id": 119,
         "from_sec": 1257.4,
         "to_sec": 1258.12,
-        "text": "기껏 맞히게!"
+        "text": "기껏 맞히게!",
+        "language": "ko"
        },
        {
         "id": 120,
         "from_sec": 1260.188,
         "to_sec": 1262.428,
-        "text": "장군 멍군이 또 나옵니다, 이러면."
+        "text": "장군 멍군이 또 나옵니다, 이러면.",
+        "language": "ko"
        },
        {
         "id": 121,
         "from_sec": 1262.668,
         "to_sec": 1265.488,
-        "text": "내가 다시 균형 맡아줄게, 룰루 아닙니까?"
+        "text": "내가 다시 균형 맡아줄게, 룰루 아닙니까?",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4482,7 +6601,8 @@
         "id": 122,
         "from_sec": 1266.456,
         "to_sec": 1273.356,
-        "text": "진짜 이런 플레이가 하나씩 터져 나오면서 서로가 이렇게 한쪽으로 저울이 기우는 것 같으면 다시 이렇게 또 원위치가 되고 있어요"
+        "text": "진짜 이런 플레이가 하나씩 터져 나오면서 서로가 이렇게 한쪽으로 저울이 기우는 것 같으면 다시 이렇게 또 원위치가 되고 있어요",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4553,31 +6673,36 @@
         "id": 123,
         "from_sec": 1274.248,
         "to_sec": 1275.488,
-        "text": "사실 앞서부던 장면입니다."
+        "text": "사실 앞서부던 장면입니다.",
+        "language": "ko"
        },
        {
         "id": 124,
         "from_sec": 1275.548,
         "to_sec": 1276.508,
-        "text": "초기가 저런 상태인데."
+        "text": "초기가 저런 상태인데.",
+        "language": "ko"
        },
        {
         "id": 125,
         "from_sec": 1277.4,
         "to_sec": 1278.12,
-        "text": "진행시켜."
+        "text": "진행시켜.",
+        "language": "ko"
        },
        {
         "id": 126,
         "from_sec": 1279.4,
         "to_sec": 1285.4,
-        "text": "그리고 여기서 완벽한 딜 마무리가 됐고 또 이걸 따라가면서 캐니언도 견적을 좀 길게 봤던거죠"
+        "text": "그리고 여기서 완벽한 딜 마무리가 됐고 또 이걸 따라가면서 캐니언도 견적을 좀 길게 봤던거죠",
+        "language": "ko"
        },
        {
         "id": 127,
         "from_sec": 1285.4,
         "to_sec": 1292.48,
         "text": "왜냐면 루시안이 뛰어오고 있기 때문에 바이도 이제 여차하면 분각이라던가 이런걸 볼 수도 있으니까 길어지면 상황이",
+        "language": "ko",
         "raw": "왜냐면 무시안이 뛰어오고 있기 때문에 바이도 이제 여차하면 분각이라던가 이런걸 볼 수도 있으니까 길어지면 상황이",
         "fixes": [
          {
@@ -4593,7 +6718,8 @@
         "id": 128,
         "from_sec": 1293.144,
         "to_sec": 1295.764,
-        "text": "이렇게 돼버렸죠. 하나쯤은 또 똑같이 서이게 됐고, 뒤."
+        "text": "이렇게 돼버렸죠. 하나쯤은 또 똑같이 서이게 됐고, 뒤.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4703,37 +6829,43 @@
         "id": 129,
         "from_sec": 1295.904,
         "to_sec": 1297.164,
-        "text": "그렇습니다. 거의 4명이 때렸었고요."
+        "text": "그렇습니다. 거의 4명이 때렸었고요.",
+        "language": "ko"
        },
        {
         "id": 130,
         "from_sec": 1298.056,
         "to_sec": 1300.676,
-        "text": "그러다가 밀리오가 뒤에 오면서."
+        "text": "그러다가 밀리오가 뒤에 오면서.",
+        "language": "ko"
        },
        {
         "id": 131,
         "from_sec": 1301.528,
         "to_sec": 1303.008,
-        "text": "나한테 힘을 줘!"
+        "text": "나한테 힘을 줘!",
+        "language": "ko"
        },
        {
         "id": 132,
         "from_sec": 1304.888,
         "to_sec": 1305.648,
-        "text": "전멸빵!"
+        "text": "전멸빵!",
+        "language": "ko"
        },
        {
         "id": 133,
         "from_sec": 1306.268,
         "to_sec": 1307.788,
-        "text": "여기서 룰러가 참 칭찬했던 게"
+        "text": "여기서 룰러가 참 칭찬했던 게",
+        "language": "ko"
        },
        {
         "id": 134,
         "from_sec": 1307.788,
         "to_sec": 1310.068,
-        "text": "인연 웨이브가 들어오는 걸 기다리고 있었어요"
+        "text": "인연 웨이브가 들어오는 걸 기다리고 있었어요",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -4838,7 +6970,7 @@
          {
           "id": 137,
           "from_sec": 1314.04,
-          "text": "하나 100명, 윤런체로가 뺐습니다만 룰러드가 또 저항갑..."
+          "text": "하나 100명, 윤런체로가 뺐습니다만 룰러가 또 저항갑..."
          },
          {
           "id": 138,
@@ -4993,133 +7125,165 @@
         "id": 135,
         "from_sec": 1310.068,
         "to_sec": 1311.508,
-        "text": "그래야 국무기 가기 나오니까요"
+        "text": "그래야 국무기 가기 나오니까요",
+        "language": "ko"
        },
        {
         "id": 136,
         "from_sec": 1312.528,
         "to_sec": 1313.248,
-        "text": "대기합 있던"
+        "text": "대기합 있던",
+        "language": "ko"
        },
        {
         "id": 137,
         "from_sec": 1314.04,
         "to_sec": 1316.76,
-        "text": "하나 100명, 윤런체로가 뺐습니다만 룰러드가 또 저항갑..."
+        "text": "하나 100명, 윤런체로가 뺐습니다만 룰러가 또 저항갑...",
+        "language": "ko",
+        "raw": "하나 100명, 윤런체로가 뺐습니다만 룰러드가 또 저항갑...",
+        "fixes": [
+         {
+          "from": "룰러드",
+          "to": "룰러",
+          "kind": "player",
+          "slot": "blue_bot",
+          "score": 0.83
+         }
+        ]
        },
        {
         "id": 138,
         "from_sec": 1316.76,
         "to_sec": 1317.86,
-        "text": "어? 같이 올렸어요?"
+        "text": "어? 같이 올렸어요?",
+        "language": "ko"
        },
        {
         "id": 139,
         "from_sec": 1317.96,
         "to_sec": 1318.14,
-        "text": "아우!"
+        "text": "아우!",
+        "language": "ko"
        },
        {
         "id": 140,
         "from_sec": 1318.18,
         "to_sec": 1318.7,
-        "text": "운명을 얻었다!"
+        "text": "운명을 얻었다!",
+        "language": "ko"
        },
        {
         "id": 141,
         "from_sec": 1319.06,
         "to_sec": 1319.76,
-        "text": "아 나 손 안 됐고요"
+        "text": "아 나 손 안 됐고요",
+        "language": "ko"
        },
        {
         "id": 142,
         "from_sec": 1319.76,
         "to_sec": 1320.42,
-        "text": "와..."
+        "text": "와...",
+        "language": "ko"
        },
        {
         "id": 143,
         "from_sec": 1320.42,
         "to_sec": 1320.86,
-        "text": "윤런을 잡았어"
+        "text": "윤런을 잡았어",
+        "language": "ko"
        },
        {
         "id": 144,
         "from_sec": 1320.86,
         "to_sec": 1321.8,
-        "text": "아 윤런을 잡았으니까"
+        "text": "아 윤런을 잡았으니까",
+        "language": "ko"
        },
        {
         "id": 145,
         "from_sec": 1323.12,
         "to_sec": 1324.0,
-        "text": "진라이트의 칼각이었죠?"
+        "text": "진라이트의 칼각이었죠?",
+        "language": "ko"
        },
        {
         "id": 146,
         "from_sec": 1324.02,
         "to_sec": 1324.48,
-        "text": "한 번 더!"
+        "text": "한 번 더!",
+        "language": "ko"
        },
        {
         "id": 147,
         "from_sec": 1324.78,
         "to_sec": 1325.14,
-        "text": "어!"
+        "text": "어!",
+        "language": "ko"
        },
        {
         "id": 148,
         "from_sec": 1325.22,
         "to_sec": 1325.4,
-        "text": "어!"
+        "text": "어!",
+        "language": "ko"
        },
        {
         "id": 149,
         "from_sec": 1325.64,
         "to_sec": 1325.88,
-        "text": "어어!"
+        "text": "어어!",
+        "language": "ko"
        },
        {
         "id": 150,
         "from_sec": 1325.94,
         "to_sec": 1326.32,
-        "text": "아!"
+        "text": "아!",
+        "language": "ko"
        },
        {
         "id": 151,
         "from_sec": 1327.06,
         "to_sec": 1327.5,
-        "text": "와아!"
+        "text": "와아!",
+        "language": "ko"
        },
        {
         "id": 152,
         "from_sec": 1328.552,
         "to_sec": 1330.512,
-        "text": "듀오로 양서포시."
+        "text": "듀오로 양서포시.",
+        "language": "ko"
        },
        {
         "id": 153,
         "from_sec": 1330.872,
         "to_sec": 1332.692,
-        "text": "양서포 딜라이 툴."
+        "text": "양서포 딜라이 툴.",
+        "language": "ko"
        },
        {
         "id": 154,
         "from_sec": 1333.532,
         "to_sec": 1335.972,
-        "text": "아니 듀오가 또 마무리를 이렇게 덮췄을 넣어요?"
+        "text": "아니 듀오가 또 마무리를 이렇게 덮췄을 넣어요?",
+        "language": "ko"
        },
        {
         "id": 155,
         "from_sec": 1336.132,
         "to_sec": 1336.292,
-        "text": "그렇죠."
+        "text": "그렇죠.",
+        "language": "ko"
        },
        {
         "id": 156,
         "from_sec": 1336.692,
         "to_sec": 1339.272,
-        "text": "개가 물러오는데 입에다 고무에 던졌어요."
+        "text": "개가 물러오는데 입에다 고무에 던졌어요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5253,13 +7417,15 @@
         "id": 157,
         "from_sec": 1339.472,
         "to_sec": 1341.712,
-        "text": "그러니까 바로 공천으로 갈 수밖에 없거든요."
+        "text": "그러니까 바로 공천으로 갈 수밖에 없거든요.",
+        "language": "ko"
        },
        {
         "id": 158,
         "from_sec": 1341.912,
         "to_sec": 1342.232,
-        "text": "그렇습니다."
+        "text": "그렇습니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5321,31 +7487,36 @@
         "id": 159,
         "from_sec": 1342.352,
         "to_sec": 1343.512,
-        "text": "고기가 꺾이는 줄 알았어요."
+        "text": "고기가 꺾이는 줄 알았어요.",
+        "language": "ko"
        },
        {
         "id": 160,
         "from_sec": 1344.392,
         "to_sec": 1346.412,
-        "text": "와 서포트 기가 막힙니다."
+        "text": "와 서포트 기가 막힙니다.",
+        "language": "ko"
        },
        {
         "id": 161,
         "from_sec": 1346.552,
         "to_sec": 1347.512,
-        "text": "듀오로 딜라이 마찬가지."
+        "text": "듀오로 딜라이 마찬가지.",
+        "language": "ko"
        },
        {
         "id": 162,
         "from_sec": 1349.416,
         "to_sec": 1350.716,
-        "text": "이게 발견을 먹고요."
+        "text": "이게 발견을 먹고요.",
+        "language": "ko"
        },
        {
         "id": 163,
         "from_sec": 1351.608,
         "to_sec": 1355.428,
-        "text": "한쪽이 좀 깔끔하게 손해를 보나 싶으며 항상 그게 또 다시 맞춰집니다."
+        "text": "한쪽이 좀 깔끔하게 손해를 보나 싶으며 항상 그게 또 다시 맞춰집니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5468,37 +7639,43 @@
         "id": 164,
         "from_sec": 1355.988,
         "to_sec": 1358.748,
-        "text": "계속 균형의 초가 한쪽으로 기울지 않습니다."
+        "text": "계속 균형의 초가 한쪽으로 기울지 않습니다.",
+        "language": "ko"
        },
        {
         "id": 165,
         "from_sec": 1359.208,
         "to_sec": 1363.028,
-        "text": "그러면 전령은 어떻게 될까요? 오늘 오브젝턴 저건 1세트 기준 잘 넣고 있거든요."
+        "text": "그러면 전령은 어떻게 될까요? 오늘 오브젝턴 저건 1세트 기준 잘 넣고 있거든요.",
+        "language": "ko"
        },
        {
         "id": 166,
         "from_sec": 1363.288,
         "to_sec": 1363.528,
-        "text": "젠지."
+        "text": "젠지.",
+        "language": "ko"
        },
        {
         "id": 167,
         "from_sec": 1364.068,
         "to_sec": 1367.948,
-        "text": "그래도 지금 당장은 하나샘이 스포츠가 미드 쪽에서 활약을 쓴 거고"
+        "text": "그래도 지금 당장은 하나샘이 스포츠가 미드 쪽에서 활약을 쓴 거고",
+        "language": "ko"
        },
        {
         "id": 168,
         "from_sec": 1367.948,
         "to_sec": 1370.448,
-        "text": "그 사이에 젠지 같은 경우는 지금 바이공이 있는 상황이라"
+        "text": "그 사이에 젠지 같은 경우는 지금 바이공이 있는 상황이라",
+        "language": "ko"
        },
        {
         "id": 169,
         "from_sec": 1370.448,
         "to_sec": 1372.748,
-        "text": "이쪽에서에는 캐년이 두도권을 주장하는 거죠."
+        "text": "이쪽에서에는 캐년이 두도권을 주장하는 거죠.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5622,7 +7799,7 @@
          {
           "id": 171,
           "from_sec": 1375.288,
-          "text": "서로 대치 자체는 할 만했는데 그 과정에서 딜라잇이"
+          "text": "서로 대치 자체는 할 만했는데 그 과정에서 딜라이트"
          }
         ],
         "killer_name": "Canyon",
@@ -5636,73 +7813,95 @@
         "id": 170,
         "from_sec": 1373.608,
         "to_sec": 1374.708,
-        "text": "선 딜라잇입니다."
+        "text": "선 딜라잇입니다.",
+        "language": "ko"
        },
        {
         "id": 171,
         "from_sec": 1375.288,
         "to_sec": 1377.968,
-        "text": "서로 대치 자체는 할 만했는데 그 과정에서 딜라잇이"
+        "text": "서로 대치 자체는 할 만했는데 그 과정에서 딜라이트",
+        "language": "ko",
+        "raw": "서로 대치 자체는 할 만했는데 그 과정에서 딜라잇이",
+        "fixes": [
+         {
+          "from": "딜라잇",
+          "to": "딜라이트",
+          "kind": "player",
+          "slot": "red_support",
+          "score": 0.82
+         }
+        ]
        },
        {
         "id": 172,
         "from_sec": 1378.744,
         "to_sec": 1379.044,
-        "text": "가크를."
+        "text": "가크를.",
+        "language": "ko"
        },
        {
         "id": 173,
         "from_sec": 1381.952,
         "to_sec": 1384.072,
-        "text": "그다음에 이게 캣틀바드의 힘이 있어."
+        "text": "그다음에 이게 캣틀바드의 힘이 있어.",
+        "language": "ko"
        },
        {
         "id": 174,
         "from_sec": 1385.352,
         "to_sec": 1387.672,
-        "text": "아이디가 가려질 만큼 어쩔 수가 없었고요."
+        "text": "아이디가 가려질 만큼 어쩔 수가 없었고요.",
+        "language": "ko"
        },
        {
         "id": 175,
         "from_sec": 1388.192,
         "to_sec": 1390.852,
-        "text": "그런데 일단 밀어내고 다호야, 도와줘."
+        "text": "그런데 일단 밀어내고 다호야, 도와줘.",
+        "language": "ko"
        },
        {
         "id": 176,
         "from_sec": 1392.744,
         "to_sec": 1396.304,
-        "text": "그리고 오브젝트는 또 젠지 쪽으로 결국 연결이 됐었고요."
+        "text": "그리고 오브젝트는 또 젠지 쪽으로 결국 연결이 됐었고요.",
+        "language": "ko"
        },
        {
         "id": 177,
         "from_sec": 1396.524,
         "to_sec": 1396.884,
-        "text": "그럼요."
+        "text": "그럼요.",
+        "language": "ko"
        },
        {
         "id": 178,
         "from_sec": 1397.344,
         "to_sec": 1399.264,
-        "text": "전령도 이렇게 바로 미드 쪽에 써버렸습니다."
+        "text": "전령도 이렇게 바로 미드 쪽에 써버렸습니다.",
+        "language": "ko"
        },
        {
         "id": 179,
         "from_sec": 1399.464,
         "to_sec": 1400.464,
-        "text": "반 정도 체력을 뽑았습니다."
+        "text": "반 정도 체력을 뽑았습니다.",
+        "language": "ko"
        },
        {
         "id": 180,
         "from_sec": 1400.964,
         "to_sec": 1403.944,
-        "text": "사실 용 템포가 아마 엄청 빠른 게임만 아니기 때문에 지금 움직임 보면"
+        "text": "사실 용 템포가 아마 엄청 빠른 게임만 아니기 때문에 지금 움직임 보면",
+        "language": "ko"
        },
        {
         "id": 181,
         "from_sec": 1403.944,
         "to_sec": 1405.784,
-        "text": "젠지는 이번 용에 관심이 없거든요."
+        "text": "젠지는 이번 용에 관심이 없거든요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5854,7 +8053,8 @@
         "id": 182,
         "from_sec": 1406.384,
         "to_sec": 1410.364,
-        "text": "그래서 하나씩 명은 먹고 그 대신 사이드 쪽에서 젠지도 약간 돈을 벌 생각으로 보입니다."
+        "text": "그래서 하나씩 명은 먹고 그 대신 사이드 쪽에서 젠지도 약간 돈을 벌 생각으로 보입니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -5910,19 +8110,32 @@
         "id": 183,
         "from_sec": 1411.244,
         "to_sec": 1416.104,
-        "text": "자, 지금 초비가 위쪽에 있다는 것은 그런 본인들의 전수를 읽을 수 있는 부분이긴 합니다."
+        "text": "자, 지금 초비가 위쪽에 있다는 것은 그런 본인들의 전수를 읽을 수 있는 부분이긴 합니다.",
+        "language": "ko"
        },
        {
         "id": 184,
         "from_sec": 1416.524,
         "to_sec": 1417.204,
-        "text": "재우스와 맞서고 있습니다."
+        "text": "제우스와 맞서고 있습니다.",
+        "language": "ko",
+        "raw": "재우스와 맞서고 있습니다.",
+        "fixes": [
+         {
+          "from": "재우스",
+          "to": "제우스",
+          "kind": "player",
+          "slot": "red_top",
+          "score": 0.83
+         }
+        ]
        },
        {
         "id": 185,
         "from_sec": 1417.976,
         "to_sec": 1420.416,
-        "text": "이게 뱀픽 단계 때 포니의 설이 한번 말씀하셨는데"
+        "text": "이게 뱀픽 단계 때 포니의 설이 한번 말씀하셨는데",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6005,7 +8218,8 @@
         "id": 186,
         "from_sec": 1420.416,
         "to_sec": 1423.116,
-        "text": "결국에 지금 라이너들이 APB 중에 높아서"
+        "text": "결국에 지금 라이너들이 APB 중에 높아서",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6055,7 +8269,8 @@
         "id": 187,
         "from_sec": 1423.116,
         "to_sec": 1426.676,
-        "text": "달리오픽이 사이드에 있으면 안정감이 굉장히 좋은 편이긴 해요"
+        "text": "달리오픽이 사이드에 있으면 안정감이 굉장히 좋은 편이긴 해요",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6154,13 +8369,15 @@
         "id": 188,
         "from_sec": 1427.32,
         "to_sec": 1428.6,
-        "text": "웬만하면 잘 안 뚫립니다."
+        "text": "웬만하면 잘 안 뚫립니다.",
+        "language": "ko"
        },
        {
         "id": 189,
         "from_sec": 1429.0,
         "to_sec": 1430.64,
         "text": "그러니까 그런 거 대비 럼블 같은 경우에는",
+        "language": "ko",
         "raw": "그러니까 그런 거 대비 러블 같은 경우에는",
         "fixes": [
          {
@@ -6176,37 +8393,43 @@
         "id": 190,
         "from_sec": 1431.2,
         "to_sec": 1433.24,
-        "text": "3명, 3명이 뒤에 주장했다까지!"
+        "text": "3명, 3명이 뒤에 주장했다까지!",
+        "language": "ko"
        },
        {
         "id": 191,
         "from_sec": 1433.88,
         "to_sec": 1434.94,
-        "text": "어디로 갑니까?"
+        "text": "어디로 갑니까?",
+        "language": "ko"
        },
        {
         "id": 192,
         "from_sec": 1435.2,
         "to_sec": 1435.52,
-        "text": "이퀄!"
+        "text": "이퀄!",
+        "language": "ko"
        },
        {
         "id": 193,
         "from_sec": 1436.02,
         "to_sec": 1436.54,
-        "text": "버텼고요!"
+        "text": "버텼고요!",
+        "language": "ko"
        },
        {
         "id": 194,
         "from_sec": 1437.26,
         "to_sec": 1440.22,
-        "text": "이게 그냥 어디까지 들어오지 견적잡기가 힘드니까"
+        "text": "이게 그냥 어디까지 들어오지 견적잡기가 힘드니까",
+        "language": "ko"
        },
        {
         "id": 195,
         "from_sec": 1440.22,
         "to_sec": 1441.44,
-        "text": "좀 많이 무서워요."
+        "text": "좀 많이 무서워요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6304,19 +8527,22 @@
         "id": 196,
         "from_sec": 1441.54,
         "to_sec": 1441.72,
-        "text": "그렇죠."
+        "text": "그렇죠.",
+        "language": "ko"
        },
        {
         "id": 197,
         "from_sec": 1442.34,
         "to_sec": 1444.1,
-        "text": "전멸수거 모회사 아무튼 살긴 살았습니다."
+        "text": "전멸수거 모회사 아무튼 살긴 살았습니다.",
+        "language": "ko"
        },
        {
         "id": 198,
         "from_sec": 1444.58,
         "to_sec": 1446.4,
-        "text": "살았어도 손에인 거죠, 결국."
+        "text": "살았어도 손에인 거죠, 결국.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6378,7 +8604,8 @@
         "id": 199,
         "from_sec": 1447.464,
         "to_sec": 1448.364,
-        "text": "자, 손목까지 껴야 됩니다."
+        "text": "자, 손목까지 껴야 됩니다.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6437,7 +8664,8 @@
         "id": 200,
         "from_sec": 1449.544,
         "to_sec": 1452.164,
-        "text": "그러니까 바텀 커버를 너무 과하게 가기 보다는"
+        "text": "그러니까 바텀 커버를 너무 과하게 가기 보다는",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6526,13 +8754,15 @@
         "id": 201,
         "from_sec": 1452.164,
         "to_sec": 1454.624,
-        "text": "무시한 같은 경우에도 미드를 밀면서"
+        "text": "무시한 같은 경우에도 미드를 밀면서",
+        "language": "ko"
        },
        {
         "id": 202,
         "from_sec": 1454.624,
         "to_sec": 1458.084,
-        "text": "상대를 따라가기보다 우리가 볼 수 있는 이득을 보자라고 판단을 내린건데"
+        "text": "상대를 따라가기보다 우리가 볼 수 있는 이득을 보자라고 판단을 내린건데",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6594,49 +8824,57 @@
         "id": 203,
         "from_sec": 1458.084,
         "to_sec": 1461.084,
-        "text": "당장은 일단 하나쯤에 이 코치가 골드 재미를 좀 많이 본겁니다"
+        "text": "당장은 일단 하나쯤에 이 코치가 골드 재미를 좀 많이 본겁니다",
+        "language": "ko"
        },
        {
         "id": 204,
         "from_sec": 1461.084,
         "to_sec": 1464.064,
-        "text": "저 아래쪽 타워까지 깨면서 1600원 현재 시점"
+        "text": "저 아래쪽 타워까지 깨면서 1600원 현재 시점",
+        "language": "ko"
        },
        {
         "id": 205,
         "from_sec": 1464.064,
         "to_sec": 1465.284,
-        "text": "그 정도 벌려놨습니다"
+        "text": "그 정도 벌려놨습니다",
+        "language": "ko"
        },
        {
         "id": 206,
         "from_sec": 1465.284,
         "to_sec": 1469.524,
-        "text": "그래서 보면 젠지가 아까부터 룰러 중심으로 이렇게 미드 쪽이라든가 바텀 쪽"
+        "text": "그래서 보면 젠지가 아까부터 룰러 중심으로 이렇게 미드 쪽이라든가 바텀 쪽",
+        "language": "ko"
        },
        {
         "id": 207,
         "from_sec": 1469.524,
         "to_sec": 1472.824,
-        "text": "계속 밀어주는 힘싸움하는게 정말 좋은 플레임인거에요"
+        "text": "계속 밀어주는 힘싸움하는게 정말 좋은 플레임인거에요",
+        "language": "ko"
        },
        {
         "id": 208,
         "from_sec": 1472.824,
         "to_sec": 1477.144,
-        "text": "이런 플레이가 없었으며 게임이 생각보다 훨씬 불편했을겁니다"
+        "text": "이런 플레이가 없었으며 게임이 생각보다 훨씬 불편했을겁니다",
+        "language": "ko"
        },
        {
         "id": 209,
         "from_sec": 1477.144,
         "to_sec": 1478.804,
-        "text": "그리고 실제 킬도."
+        "text": "그리고 실제 킬도.",
+        "language": "ko"
        },
        {
         "id": 210,
         "from_sec": 1479.464,
         "to_sec": 1481.504,
-        "text": "100%."
+        "text": "100%.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6758,13 +8996,15 @@
         "id": 211,
         "from_sec": 1484.36,
         "to_sec": 1484.8,
-        "text": "고맙습니다."
+        "text": "고맙습니다.",
+        "language": "ko"
        },
        {
         "id": 212,
         "from_sec": 1485.272,
         "to_sec": 1490.572,
-        "text": "방금 전 빠지느라고 타워를 잃었습니다만 본인의 전면도 소모된 기인이고요."
+        "text": "방금 전 빠지느라고 타워를 잃었습니다만 본인의 전면도 소모된 기인이고요.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6841,7 +9081,8 @@
         "id": 213,
         "from_sec": 1490.692,
         "to_sec": 1493.872,
-        "text": "그리고 따박따박 오리아나가 그때 많이 먹고 있죠."
+        "text": "그리고 따박따박 오리아나가 그때 많이 먹고 있죠.",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6933,13 +9174,15 @@
         "id": 214,
         "from_sec": 1494.888,
         "to_sec": 1496.968,
-        "text": "라이즈와 비교 1,400은 앞서 있습니다."
+        "text": "라이즈와 비교 1,400은 앞서 있습니다.",
+        "language": "ko"
        },
        {
         "id": 215,
         "from_sec": 1497.428,
         "to_sec": 1499.968,
-        "text": "그래서 이게 1년의 그 서로의 탑..."
+        "text": "그래서 이게 1년의 그 서로의 탑...",
+        "language": "ko"
        }
       ],
       "signals": {
@@ -6994,5 +9237,5 @@
    ]
   }
  ],
- "created_at": "2026-11-23T07:25:08+00:00"
+ "created_at": "2026-11-30T14:47:00+00:00"
 }

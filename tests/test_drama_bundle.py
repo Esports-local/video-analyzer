@@ -41,10 +41,12 @@ class DramaBundleTest(unittest.TestCase):
             root = Path(tmp) / "ep1"
             make(root)
             d = bundle.build(root, META)
-        self.assertEqual(d["schema_version"], "3.0.0")
+        self.assertEqual(d["schema_version"], "3.1.0")
         h = d["header"]
         self.assertEqual((h["genre"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
-        self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0}])  # 사진 주소는 안 넣음
+        self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}])
+        self.assertEqual(h["stages"], [{"stage": s, "elapsed_sec": None} for s in ("preprocess", "segments", "asr", "characters")])
+        self.assertEqual([t["id"] for t in h["transitions"]], [1, 2])
         self.assertEqual(h["characters"], [{"id": "char-10", "tmdb_person_id": 10, "actor": "배우1", "role": "주인공",
                                             "score": 0.6, "scene_count": 2, "thumb_url": "data:x"}])  # 못 맞춘 F1 은 빠짐
         self.assertEqual(set(h["segment_types"]), {"cut", "line"})
@@ -111,7 +113,7 @@ class WriteBundleTest(unittest.TestCase):
             write_bundle(root)  # 장르는 work/job.json, 작품·출연진은 work/header.json
             d = json.loads((root / "analyzer.json").read_text())
         h = d["header"]
-        self.assertEqual((h["genre"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1}))
+        self.assertEqual((h["genre"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1, "query": "작품"}))
         self.assertEqual(h["characters"][0]["actor"], "배우1")
 
     def test_default_is_lol(self):

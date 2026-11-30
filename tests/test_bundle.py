@@ -41,7 +41,7 @@ class BundleTest(unittest.TestCase):
         live, replay = d["segments"][1]["children"]
         self.assertEqual([e["id"] for e in live["fields"]["events"]], [1, 2])  # 전환 구간(50~50.5)의 타워는 앞 컷
         self.assertEqual(live["fields"]["events"][0]["area"], "mid_lane")
-        self.assertEqual(live["fields"]["lines"], [{"id": 1, "from_sec": 25, "to_sec": 27, "text": "럼블", "raw": "런블", "fixes": [{}]}])
+        self.assertEqual(live["fields"]["lines"], [{"id": 1, "from_sec": 25, "to_sec": 27, "text": "럼블", "language": None, "raw": "런블", "fixes": [{}]}])
         # 컷 끝 50초 = 경기 30초: op.gg 킬 누적(경기 10초 1개), 골드는 화면 값 먼저
         self.assertEqual(live["fields"]["state"], {"kills": {"blue": 0, "red": 1}, "gold_diff": 500.0, "gold_source": "screen"})
         # 첫 컷 끝 20초: 화면 골드 없음 → op.gg 보간. 경기 0초 전이라 op.gg 범위 밖 → None
@@ -53,6 +53,39 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(live["fields"]["signals"]["gold_diff"][-1], 500.0)
         self.assertEqual(d["header"]["context"], {"match": {"league": "LCK"}})
         self.assertNotIn("run_log", d)
+        self.assertEqual(d["schema_version"], "2.1.0")
+        h = d["header"]  # api 가 analyzer.json 만 읽으므로 넣는 것
+        self.assertEqual(h["stages"], [{"stage": s, "elapsed_sec": None} for s in ("header", "preprocess", "asr", "timeline", "context")])
+        self.assertEqual((h["transitions"], h["screen"], h["shorts"], h["timeline_events"]), ([], {}, {}, []))
+
+    def test_api_parts_and_segments_fallback(self):
+        """context 가 없으면 segments 단계 구간이 컷. 화면 OCR · 숏폼 · timeline 이벤트 · 단계 시간을 헤더에 넣는다."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "v"
+            work = root / "work"
+            work.mkdir(parents=True)
+            stage(work, "preprocess", {"duration_sec": 30, "range_start_sec": 0})
+            stage(work, "segments", {
+                "transitions": [{"id": 1, "start_sec": 10, "end_sec": 10.5, "kind": "wipe", "black": False, "extra": 1}],
+                "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None, "kind": "live",
+                              "game_start": "01:00", "game_end": "01:10"},
+                             {"id": 2, "start_sec": 10.5, "end_sec": 30, "transition_in": 1, "kind": "replay"}]})
+            stage(work, "roi_ocr", {"layout": "x.json", "sample_fps": 2.0, "runs": [{"tag": "gold"}], "frames": 9})
+            stage(work, "shorts", {"clips": [{"event_id": 1}], "candidates": [], "scenes": [1]})
+            stage(work, "timeline", {"events": [{"id": 1, "t": 5}]})
+            (work / "run_log.json").write_text(json.dumps([{"stage": "segments", "elapsed_sec": 3.5}]))
+            d = bundle.build(root)
+        h = d["header"]
+        self.assertEqual(h["stages"], [{"stage": "preprocess", "elapsed_sec": None}, {"stage": "segments", "elapsed_sec": 3.5},
+                                       {"stage": "roi_ocr", "elapsed_sec": None}, {"stage": "timeline", "elapsed_sec": None},
+                                       {"stage": "shorts", "elapsed_sec": None}])
+        self.assertEqual(h["transitions"], [{"id": 1, "start_sec": 10, "end_sec": 10.5, "kind": "wipe", "black": False}])
+        self.assertEqual(h["screen"], {"layout": "x.json", "sample_fps": 2.0, "runs": [{"tag": "gold"}]})
+        self.assertEqual(h["shorts"], {"clips": [{"event_id": 1}], "candidates": []})
+        self.assertEqual(h["timeline_events"], [{"id": 1, "t": 5}])
+        cuts = [c for p in d["segments"] for c in p["children"]]
+        self.assertEqual([(c["fields"]["from_sec"], c["fields"]["kind"], c["fields"]["transition_in"], c["fields"]["game_time"])
+                          for c in cuts], [(0, "live", None, ["01:00", "01:10"]), (10.5, "replay", "wipe", None)])
 
 
 class GoldTest(unittest.TestCase):

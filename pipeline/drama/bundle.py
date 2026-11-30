@@ -1,15 +1,17 @@
-"""analyzer.json (드라마, schema_version "3.0.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
+"""analyzer.json (드라마, schema_version "3.1.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
 
-    {schema_version: "3.0.0",
-     header:   {video_id, genre: "drama", range, show, cast, characters, segment_types},
+    {schema_version: "3.1.0",
+     header:   {video_id, genre: "drama", range, show, cast, characters, stages, transitions, segment_types},
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
 
-header.show       작품 {tmdb_id, name, episode} (드라마 header 단계 결과 work/header.json, 모르면 {})
-header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order}] (한국어 이름 표 적용, header 단계)
+header.show       작품 {tmdb_id, name, episode, query} (드라마 header 단계 결과 work/header.json, 모르면 {})
+header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order, photo_url}] (한국어 이름 표 적용, header 단계)
 header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role, score, scene_count, thumb_url}].
                   배우를 맞춘 사람만 (못 맞춘 얼굴 = 단역은 넣지 않고 원본은 work/characters.json).
                   id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id
+header.stages      결과가 있는 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간, 3.1.0)
+header.transitions segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black}] (컷 검수는 이 id 로, 3.1.0)
 
 cut.fields   from_sec · to_sec · transition_in(cut · dissolve · wipe, 영상 시작이면 null) · characters(이 장면에 나온 인물 id)
 line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixes)
@@ -25,9 +27,10 @@ line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixe
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pipeline.game.bundle import _load
+from pipeline.bundle_parts import load as _load, stages_done, transitions
+from pipeline.genres import GENRES
 
-SCHEMA_VERSION = "3.0.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
+SCHEMA_VERSION = "3.1.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
 
 SEGMENT_TYPES = {
     "cut": {
@@ -71,14 +74,14 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
     work = work_dir / "work"
     if meta is None:
         h = _load(work, "header") or {}
-        meta = {"show": {k: v for k, v in (h.get("show") or {}).items() if k in ("tmdb_id", "name", "episode")},
+        meta = {"show": {k: v for k, v in (h.get("show") or {}).items() if k in ("tmdb_id", "name", "episode", "query")},
                 "cast": h.get("cast") or []}
     pre, seg = _load(work, "preprocess") or {}, _load(work, "segments") or {}
     asr, chars = _load(work, "asr") or {}, _load(work, "characters") or {}
     start = pre.get("range_start_sec") or 0.0
     segments = seg.get("segments") or []
     end = pre.get("duration_sec") or max((s["end_sec"] for s in segments), default=start)
-    cast = [{k: c.get(k) for k in ("tmdb_person_id", "actor", "role", "order")} for c in meta.get("cast") or []]
+    cast = [{k: c.get(k) for k in ("tmdb_person_id", "actor", "role", "order", "photo_url")} for c in meta.get("cast") or []]
     by_person = {c["tmdb_person_id"]: c for c in cast}
 
     all_faces = chars.get("faces", [])
@@ -108,7 +111,9 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
     return {
         "schema_version": SCHEMA_VERSION,
         "header": {"video_id": work_dir.name, "genre": "drama", "range": {"from_sec": start, "to_sec": end},
-                   "show": meta.get("show") or {}, "cast": cast, "characters": characters, "segment_types": SEGMENT_TYPES},
+                   "show": meta.get("show") or {}, "cast": cast, "characters": characters,
+                   "stages": stages_done(work, GENRES["drama"]["stages"]), "transitions": transitions(seg),
+                   "segment_types": SEGMENT_TYPES},
         "segments": cuts,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
