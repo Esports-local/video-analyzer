@@ -53,7 +53,7 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(live["fields"]["signals"]["gold_diff"][-1], 500.0)
         self.assertEqual(d["header"]["context"], {"match": {"league": "LCK"}})
         self.assertNotIn("run_log", d)
-        self.assertEqual(d["schema_version"], "2.1.0")
+        self.assertEqual(d["schema_version"], "2.2.0")
         h = d["header"]  # api 가 analyzer.json 만 읽으므로 넣는 것
         self.assertEqual(h["stages"], [{"stage": s, "elapsed_sec": None} for s in ("header", "preprocess", "asr", "timeline", "context")])
         self.assertEqual((h["transitions"], h["screen"], h["shorts"], h["timeline_events"]), ([], {}, {}, []))
@@ -67,7 +67,7 @@ class BundleTest(unittest.TestCase):
             stage(work, "preprocess", {"duration_sec": 30, "range_start_sec": 0})
             stage(work, "segments", {
                 "transitions": [{"id": 1, "start_sec": 10, "end_sec": 10.5, "kind": "wipe", "black": False, "extra": 1}],
-                "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None, "kind": "live",
+                "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None, "transition_out": 1, "kind": "live",
                               "game_start": "01:00", "game_end": "01:10"},
                              {"id": 2, "start_sec": 10.5, "end_sec": 30, "transition_in": 1, "kind": "replay"}]})
             stage(work, "roi_ocr", {"layout": "x.json", "sample_fps": 2.0, "runs": [{"tag": "gold"}], "frames": 9})
@@ -79,13 +79,46 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(h["stages"], [{"stage": "preprocess", "elapsed_sec": None}, {"stage": "segments", "elapsed_sec": 3.5},
                                        {"stage": "roi_ocr", "elapsed_sec": None}, {"stage": "timeline", "elapsed_sec": None},
                                        {"stage": "shorts", "elapsed_sec": None}])
-        self.assertEqual(h["transitions"], [{"id": 1, "start_sec": 10, "end_sec": 10.5, "kind": "wipe", "black": False}])
+        self.assertEqual(h["transitions"], [{"id": 1, "start_sec": 10, "end_sec": 10.5, "kind": "wipe", "black": False,
+                                             "before": {"start_sec": 0, "end_sec": 10, "kind": "live", "game_start": "01:00", "game_end": "01:10"},
+                                             "after": {"start_sec": 10.5, "end_sec": 30, "kind": "replay", "game_start": None, "game_end": None}}])
         self.assertEqual(h["screen"], {"layout": "x.json", "sample_fps": 2.0, "runs": [{"tag": "gold"}]})
         self.assertEqual(h["shorts"], {"clips": [{"event_id": 1}], "candidates": []})
         self.assertEqual(h["timeline_events"], [{"id": 1, "t": 5}])
         cuts = [c for p in d["segments"] for c in p["children"]]
         self.assertEqual([(c["fields"]["from_sec"], c["fields"]["kind"], c["fields"]["transition_in"], c["fields"]["game_time"])
                           for c in cuts], [(0, "live", None, ["01:00", "01:10"]), (10.5, "replay", "wipe", None)])
+
+
+class FailedStageTest(unittest.TestCase):
+    def test_error_result_is_failed_not_done(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "v"
+            work = root / "work"
+            work.mkdir(parents=True)
+            stage(work, "preprocess", {"duration_sec": 30})
+            stage(work, "header", {"error": "ConnectError: op.gg"})
+            h = bundle.build(root)["header"]
+        self.assertEqual([x["stage"] for x in h["stages"]], ["preprocess"])  # 실패한 header 는 완료가 아님
+        self.assertEqual(h["stages_failed"], [{"stage": "header", "error": "ConnectError: op.gg"}])
+
+    def test_bundle_written_when_a_stage_fails(self):
+        """중간 단계가 실패해도 앞에서 끝난 단계는 analyzer.json 에 들어간다 (api 는 analyzer.json 만 읽음)."""
+        from unittest import mock
+        from pipeline import stages as st
+
+        def fake(name, video, work_dir, params, genre):
+            if name == "segments":
+                raise RuntimeError("TransNetV2 실패")
+            (Path(work_dir) / "work").mkdir(parents=True, exist_ok=True)
+            stage(Path(work_dir) / "work", name, {"duration_sec": 30})
+            return Path(work_dir) / "work" / f"{name}.json"
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(st, "run_stage", side_effect=fake):
+            with self.assertRaises(RuntimeError):
+                st.run_pipeline(Path(tmp) / "g.mp4", out_root=tmp, stages=["preprocess", "segments"])
+            d = json.loads((Path(tmp) / "g" / "analyzer.json").read_text())
+        self.assertEqual([x["stage"] for x in d["header"]["stages"]], ["preprocess"])
 
 
 class GoldTest(unittest.TestCase):

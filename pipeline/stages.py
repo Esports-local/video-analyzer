@@ -154,22 +154,24 @@ def run_pipeline(
     _save_job(work_dir, genre, context)
     params = genres.stage_params(genre, context, params)
     results: dict[str, Path | None] = {}
-    for name in selected:
-        if name not in IMPLEMENTED:
-            log.warning("[%s] 아직 구현되지 않아 건너뜀", name)
-            results[name] = None
-            continue
-        log.info("[%s] 시작", name)
-        t0 = time.monotonic()
-        results[name] = run_stage(name, video, work_dir, params.get(name), genre)
-        elapsed = time.monotonic() - t0
-        if results[name] is None:  # 결과를 저장하지 않는 실행 (예: translate dry_run)
-            log.info("[%s] 끝 %.1f초 (결과 저장 안 함)", name, elapsed)
-            continue
-        peak_mb = _peak_rss_mb()
-        log.info("[%s] 완료 %.1f초, 최대 메모리 %.0fMB → %s", name, elapsed, peak_mb, results[name])
-        _append_run_log(work_dir, name, elapsed, peak_mb)
-    log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, genre))
+    try:
+        for name in selected:
+            if name not in IMPLEMENTED:
+                log.warning("[%s] 아직 구현되지 않아 건너뜀", name)
+                results[name] = None
+                continue
+            log.info("[%s] 시작", name)
+            t0 = time.monotonic()
+            results[name] = run_stage(name, video, work_dir, params.get(name), genre)
+            elapsed = time.monotonic() - t0
+            if results[name] is None:  # 결과를 저장하지 않는 실행 (예: translate dry_run)
+                log.info("[%s] 끝 %.1f초 (결과 저장 안 함)", name, elapsed)
+                continue
+            peak_mb = _peak_rss_mb()
+            log.info("[%s] 완료 %.1f초, 최대 메모리 %.0fMB → %s", name, elapsed, peak_mb, results[name])
+            _append_run_log(work_dir, name, elapsed, peak_mb)
+    finally:  # 중간 단계가 실패해도 앞에서 끝난 단계는 analyzer.json 에 넣는다 (api 는 analyzer.json 만 읽음)
+        log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, genre))
     return results
 
 

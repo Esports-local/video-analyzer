@@ -1,5 +1,5 @@
 {
- "schema_version": "3.2.0",
+ "schema_version": "3.3.0",
  "header": {
   "video_id": "example_drama_ep3",
   "genre": "drama",
@@ -98,20 +98,49 @@
     "elapsed_sec": 18.2
    }
   ],
+  "stages_failed": [],
   "transitions": [
    {
     "id": 1,
     "start_sec": 9.4,
     "end_sec": 9.4,
     "kind": "cut",
-    "black": false
+    "black": false,
+    "before": {
+     "start_sec": 0.0,
+     "end_sec": 9.4,
+     "kind": null,
+     "game_start": null,
+     "game_end": null
+    },
+    "after": {
+     "start_sec": 9.4,
+     "end_sec": 21.0,
+     "kind": null,
+     "game_start": null,
+     "game_end": null
+    }
    },
    {
     "id": 2,
     "start_sec": 21.4,
     "end_sec": 21.4,
     "kind": "dissolve",
-    "black": false
+    "black": false,
+    "before": {
+     "start_sec": 9.4,
+     "end_sec": 21.0,
+     "kind": null,
+     "game_start": null,
+     "game_end": null
+    },
+    "after": {
+     "start_sec": 21.4,
+     "end_sec": 42.0,
+     "kind": null,
+     "game_start": null,
+     "game_end": null
+    }
    }
   ],
   "highlights": [

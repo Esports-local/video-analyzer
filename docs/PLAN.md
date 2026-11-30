@@ -76,8 +76,8 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 
 ### api 에 넘기는 결과 (`outputs/<영상명>/analyzer.json`)
 api 는 analyzer 결과 중 `analyzer.json` 하나만 읽는다 (단계 파일 `work/*.json` 은 analyzer 안에서만 쓴다). 분석이 끝날 때마다 장르에 맞게 다시 만든다.
-- `schema_version`: 장르별 semver (LoL `2.1.0` · 드라마 `3.2.0`). 칸 이름 변경·삭제 = major, 칸 추가 = minor. api 는 (header.genre, 지금 앞자리)가 아니면 읽지 않는다 (`video-api/domain/common/bundle.py` `SUPPORTED`), 분석을 다시 돌려 새로 만든다
-- header 공통: `genre` · `range` · `stages`(결과가 있는 단계와 걸린 시간) · `transitions`(segments 장면 전환, 컷 검수 id)
+- `schema_version`: 장르별 semver (LoL `2.2.0` · 드라마 `3.3.0`). 칸 이름 변경·삭제 = major, 칸 추가 = minor. api 는 (header.genre, 지금 앞자리)가 아니면 읽지 않는다 (`video-api/domain/common/bundle.py` `SUPPORTED`), 분석을 다시 돌려 새로 만든다
+- header 공통: `genre` · `range` · `stages`(결과가 있고 실패하지 않은 단계와 걸린 시간) · `stages_failed`(실패한 단계와 이유) · `transitions`(segments 장면 전환, 컷 검수 id, 앞뒤 원래 구간 before·after). 중간 단계가 실패해도 다시 만든다
 - LoL header: `context`(op.gg 경기 정보) · `players` · `screen`(화면 OCR runs) · `shorts`(clips · candidates) · `timeline_events` / segments: phase → cut(events · lines · state · signals)
 - 드라마 header: `show` · `cast`(사진 주소 포함) · `characters`(배우를 맞춘 사람, id `char-<배우 id>`) · `highlights`(추천 장면, 3.2.0) / segments: cut → line(speaker · on_screen)
 

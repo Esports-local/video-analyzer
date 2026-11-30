@@ -2,12 +2,14 @@
 
 run_pipeline 이 끝날 때마다 <outputs>/<영상>/analyzer.json 을 다시 만든다. 단계 파일(work/*.json)은 그대로 둔다.
 
-    {schema_version: "2.1.0",
+    {schema_version: "2.2.0",
      header:   {video_id, genre, range, context(header 단계 결과), game, players, clock, segment_types},
      segments: [phase{fields, children: [cut{fields}]}]  시간순. 그 시간의 데이터는 전부 cut 안에 있다}
 header 에 api 가 쓰는 것 (api 는 analyzer.json 만 읽는다, 2.1.0):
-    stages           결과가 있는 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간)
-    transitions      segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black}] (컷 검수는 이 id 로)
+    stages           결과가 있고 실패하지 않은 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간)
+    stages_failed    결과에 error 가 있는 단계 [{stage, error}] (2.2.0)
+    transitions      segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black, before, after}] (컷 검수는 이 id 로,
+                     before·after 는 앞뒤 원래 구간 2.2.0)
     screen           화면 OCR {layout, sample_fps, runs} (roi_ocr 단계, 없으면 {})
     shorts           숏폼 재료 {clips, candidates} (shorts 단계, 없으면 {})
     timeline_events  timeline 단계 이벤트 원본 (shorts 가 없을 때 14번 이벤트)
@@ -29,11 +31,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pipeline.bundle_parts import load as _load, stages_done, transitions
+from pipeline.bundle_parts import load as _load, stages_done, stages_failed, transitions
 from pipeline.game.context import video_to_game
 from pipeline.genres import GENRES
 
-SCHEMA_VERSION = "2.1.0"  # analyzer.json LoL 스키마 (semver, 드라마와 따로 관리)
+SCHEMA_VERSION = "2.2.0"  # analyzer.json LoL 스키마 (semver, 드라마와 따로 관리)
 
 SEGMENT_TYPES = {
     "phase": {
@@ -86,7 +88,8 @@ def build(work_dir: Path) -> dict:
         "header": {"video_id": work_dir.name, "genre": "lol", "range": {"from_sec": start, "to_sec": end},
                    "context": header or {}, "game": ctx.get("game", {}), "players": players, "clock": clock,
                    "event_source": tl.get("source"), "sync": tl.get("sync") or {},
-                   "stages": stages_done(work, GENRES["lol"]["stages"]), "transitions": transitions(seg),
+                   "stages": stages_done(work, GENRES["lol"]["stages"]), "stages_failed": stages_failed(work, GENRES["lol"]["stages"]),
+                   "transitions": transitions(seg),
                    "screen": {k: roi.get(k) for k in ("layout", "sample_fps", "runs")} if roi else {},
                    "shorts": {k: shorts.get(k) or [] for k in ("clips", "candidates")} if shorts else {},
                    "timeline_events": tl.get("events") or [], "segment_types": SEGMENT_TYPES},
