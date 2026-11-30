@@ -66,8 +66,28 @@ class DramaBundleTest(unittest.TestCase):
             chars["result"]["faces"][1]["times"] = [3.0, 25.0]  # 얼굴 등장 시각이 있으면 대사 시간과 겹치는 인물
             (root / "work" / "characters.json").write_text(json.dumps(chars))
             d = bundle.build(root, META)
-        self.assertEqual(d["segments"][0]["children"][0]["fields"]["on_screen"], ["char-10"])
-        self.assertEqual(d["segments"][1]["children"][0]["fields"]["on_screen"], [])
+        f1 = d["segments"][0]["children"][0]["fields"]  # 2~4초 대사 (앞뒤 0.5초 넓혀 1.5~4.5초): 3초에 char-10 혼자
+        self.assertEqual((f1["on_screen"], f1["speaker"], f1["speaker_source"]), (["char-10"], "char-10", "face"))
+        self.assertEqual(f1["speaker_score"], 0.33)  # 검사 3번 중 1번 보임
+        f2 = d["segments"][1]["children"][0]["fields"]
+        self.assertEqual((f2["on_screen"], f2["speaker"], f2["speaker_score"]), ([], None, None))
+
+    def test_no_speaker_when_extra_or_two_people_on_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            path = root / "work" / "characters.json"
+            chars = json.loads(path.read_text())
+            faces = chars["result"]["faces"]
+            faces[1]["times"] = [3.0, 20.0]
+            faces[0]["times"] = [3.0]  # 단역(못 맞춘 얼굴)도 같이 보임 → 말한 사람을 정하지 않음
+            faces.append({"id": "F3", "tmdb_person_id": 30, "score": 0.5, "scene_count": 1, "segment_ids": [2], "times": [20.0]})
+            path.write_text(json.dumps(chars))
+            d = bundle.build(root, META)
+        f1 = d["segments"][0]["children"][0]["fields"]
+        self.assertEqual((f1["on_screen"], f1["speaker"]), (["char-10"], None))  # 단역은 on_screen 에 안 넣음
+        f2 = d["segments"][1]["children"][0]["fields"]
+        self.assertEqual((f2["on_screen"], f2["speaker"]), (["char-10", "char-30"], None))  # 두 사람
 
 
     def test_no_meta_no_segments(self):

@@ -104,6 +104,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual((f1["id"], f1["count"], f1["segment_ids"], f1["scene_count"]), ("F1", 4, [1, 2], 2))
         self.assertEqual((f1["tmdb_person_id"], f1["best_time_sec"], f1["thumb_url"]), (10, 2.0, "data:image/jpeg;base64,xx"))
         self.assertEqual((f2["id"], f2["count"], f2["segment_ids"], f2["tmdb_person_id"]), ("F2", 3, [2], None))
+        self.assertEqual(f1["times"], [0.0, 1.0, 2.0, 4.0])  # 얼굴이 나온 시각 (말한 사람 정할 때 씀)
         self.assertEqual(out["params"]["cast_count"], 2)
         self.assertNotIn("cast", out["params"])  # 배우 목록은 결과 설정에 넣지 않음
 

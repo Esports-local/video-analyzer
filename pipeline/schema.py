@@ -128,6 +128,7 @@ class CharacterFace(BaseModel):
     tmdb_person_id: int | None = None  # 맞춘 배우 (설정 cast 가 있고 score 가 min_match 이상일 때)
     score: float | None = None       # 가장 닮은 배우 사진과의 코사인 유사도 (ArcFace, 같은 사람이면 보통 0.3~0.6)
     clusters: int = 1                # 합친 군집 수 (같은 배우로 맞춘 군집은 한 사람으로 합친다)
+    times: list[float] = []          # 얼굴이 나온 시각 (sample_fps 간격, 겹침 없이 정렬)
 
 
 class CharactersResult(BaseModel):

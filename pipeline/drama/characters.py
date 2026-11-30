@@ -12,6 +12,7 @@
    다시 돌릴 때 같은 주소는 받지 않는다 (새로 추가된 배우 사진만 받음). 못 맞춘 얼굴도 결과에는 남기고 거르기는 api 가 한다.
    같은 배우로 맞춘 군집은 한 사람으로 합치고(merge_by_person), 라벨은 사람 기준으로 다시 붙인다 (배우를 맞춘 사람 먼저).
 5. 군집마다 대표 얼굴(검출 점수 가장 높은) 썸네일을 data URI(jpeg)로 결과에 넣는다 (얼굴 이미지 파일 서버가 없어서).
+6. 사람마다 얼굴이 나온 시각 times(sample_fps 간격)를 남긴다. analyzer.json 에서 대사 중 화면에 있던 인물·말한 사람을 정할 때 쓴다.
 
 입력: work/segments.json. 출력: work/characters.json (CharactersResult). api 가 drama.Face 로 옮긴다 (23·24번).
 모델: buffalo_l 사전학습 가중치는 비상업 연구용 라이선스. 이미지 빌드 때 INSIGHTFACE_ROOT(/opt/insightface)에 받아 둔다.
@@ -104,7 +105,8 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
             id=f"F{n}", count=len(idx), segment_ids=sorted({found[i][0] for i in idx}),
             scene_count=len({found[i][0] for i in idx}), best_time_sec=t, best_bbox=tuple(round(v, 4) for v in bbox),
             thumb_url=thumbs[best], tmdb_person_id=person,
-            score=None if score is None else round(score, 3), clusters=clusters))
+            score=None if score is None else round(score, 3), clusters=clusters,
+            times=sorted({found[i][1] for i in idx})))
     log.info("characters: 등장인물 %d명, 배우 맞춤 %d명", len(faces), sum(1 for f in faces if f.tmdb_person_id))
     result = CharactersResult(sample_fps=p["sample_fps"], detections=len(found), faces=faces, cast=cast_info)
     return save_stage(work_dir, "characters", result, {k: v for k, v in p.items() if k != "cast"} | {"cast_count": len(p["cast"])})

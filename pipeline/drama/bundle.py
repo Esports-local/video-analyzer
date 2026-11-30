@@ -14,9 +14,12 @@ header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role,
 cut.fields   from_sec · to_sec · transition_in(cut · dissolve · wipe, 영상 시작이면 null) · characters(이 장면에 나온 인물 id)
 line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixes)
              speaker(말한 인물 id 또는 null) · speaker_score(0~1 또는 null) · speaker_source(face · voice · both 또는 null)
-             on_screen(대사가 나오는 동안 화면에 있던 인물 id. characters 결과에 얼굴 등장 시각 times 가 있을 때만)
+             on_screen(대사가 나오는 동안 화면에 있던 인물 id. characters 결과에 얼굴 등장 시각 times 가 있을 때만.
+             얼굴 검사가 sample_fps 간격이라 대사 앞뒤로 검사 간격의 절반씩 넓혀 본다)
 장면은 segments 단계의 컷이다. 대사는 시작 시각이 든 장면에, 장면 사이(전환 구간)면 바로 앞 장면, 첫 장면 앞이면 첫 장면에 넣는다.
-말한 사람(speaker) 찾기는 아직 없다 (예정: 화면 인물 · 목소리 구분). 지금은 null.
+말한 사람(speaker), 1차 화면 기준 (speaker_source face): 대사 중 화면에 맞춘 인물이 한 명뿐이고 단역(못 맞춘 얼굴)도
+없으면 그 사람. speaker_score 는 대사 시간 동안 그 사람 얼굴이 보인 비율 (검사 횟수 기준, 0~1).
+여럿이 나오거나 아무도 없으면 null (목소리 구분 voice 는 예정). 반응 숏(듣는 사람 얼굴)이면 틀릴 수 있다.
 """
 
 from datetime import datetime, timezone
@@ -75,7 +78,10 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
     cast = [{k: c.get(k) for k in ("tmdb_person_id", "actor", "role", "order")} for c in meta.get("cast") or []]
     by_person = {c["tmdb_person_id"]: c for c in cast}
 
-    faces = [f for f in chars.get("faces", []) if f.get("tmdb_person_id") is not None]
+    all_faces = chars.get("faces", [])
+    faces = [f for f in all_faces if f.get("tmdb_person_id") is not None]
+    extras = [f for f in all_faces if f.get("tmdb_person_id") is None]
+    fps = chars.get("sample_fps") or 1.0
     characters = [{"id": char_id(f["tmdb_person_id"]), "tmdb_person_id": f["tmdb_person_id"],
                    "actor": by_person.get(f["tmdb_person_id"], {}).get("actor"),
                    "role": by_person.get(f["tmdb_person_id"], {}).get("role"),
@@ -94,7 +100,7 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
                 by_segment[sid]["fields"]["characters"].append(char_id(f["tmdb_person_id"]))
 
     for ln in sorted(asr.get("lines", []), key=lambda x: x["start_sec"]):
-        _cut_at(cuts, ln["start_sec"])["children"].append(_line(ln, faces))
+        _cut_at(cuts, ln["start_sec"])["children"].append(_line(ln, faces, extras, fps))
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -116,15 +122,21 @@ def _cut_at(cuts: list[dict], t: float) -> dict:
     return target
 
 
-def _line(ln: dict, faces: list[dict]) -> dict:
+def _line(ln: dict, faces: list[dict], extras: list[dict], fps: float) -> dict:
     fields = {"from_sec": ln["start_sec"], "to_sec": ln["end_sec"], "text": ln["text"], "language": ln.get("language")}
     if ln.get("raw"):
         fields["raw"], fields["fixes"] = ln["raw"], ln.get("fixes", [])
-    fields.update(speaker=None, speaker_score=None, speaker_source=None, on_screen=_on_screen(faces, ln))
+    a, b = ln["start_sec"] - 0.5 / fps, ln["end_sec"] + 0.5 / fps  # 검사 간격의 절반씩 넓힘 (짧은 대사도 검사 한 번은 들어오게)
+    seen = {char_id(f["tmdb_person_id"]): _hits(f, a, b) for f in faces}
+    on_screen = [c for c, n in seen.items() if n]
+    speaker = score = source = None
+    if len(on_screen) == 1 and not any(_hits(f, a, b) for f in extras):
+        speaker, source = on_screen[0], "face"
+        score = round(min(1.0, seen[speaker] / max(1, round((b - a) * fps))), 2)
+    fields.update(speaker=speaker, speaker_score=score, speaker_source=source, on_screen=on_screen)
     return {"id": f"line-{ln['id']}", "type": "line", "fields": fields}
 
 
-def _on_screen(faces: list[dict], ln: dict) -> list[str]:
-    """대사 시간 안에 얼굴이 나온 인물 (characters 결과의 얼굴 등장 시각 times 가 있을 때만, 없으면 빈 목록)."""
-    a, b = ln["start_sec"], ln["end_sec"]
-    return [char_id(f["tmdb_person_id"]) for f in faces if any(a <= t <= b for t in f.get("times") or [])]
+def _hits(face: dict, a: float, b: float) -> int:
+    """[a, b] 안에서 이 얼굴이 검사에 잡힌 횟수 (characters 결과의 times)."""
+    return sum(1 for t in face.get("times") or [] if a <= t <= b)
