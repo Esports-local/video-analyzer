@@ -1,6 +1,6 @@
-"""analyzer.json (드라마, schema_version 2): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
+"""analyzer.json (드라마, schema_version "3.0.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
 
-    {schema_version: 2,
+    {schema_version: "3.0.0",
      header:   {video_id, genre: "drama", range, show, cast, characters, segment_types},
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
@@ -27,7 +27,7 @@ from pathlib import Path
 
 from pipeline.game.bundle import _load
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = "3.0.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
 
 SEGMENT_TYPES = {
     "cut": {

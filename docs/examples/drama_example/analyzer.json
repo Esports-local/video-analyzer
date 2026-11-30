@@ -1,5 +1,5 @@
 {
- "schema_version": 2,
+ "schema_version": "3.0.0",
  "header": {
   "video_id": "example_drama_ep3",
   "genre": "drama",

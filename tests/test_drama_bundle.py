@@ -13,7 +13,7 @@ def stage(work, name, result):
     (work / f"{name}.json").write_text(json.dumps({"stage": name, "result": result}, ensure_ascii=False), encoding="utf-8")
 
 
-META = {"genre": "drama", "show": {"tmdb_id": 9, "name": "작품", "episode": 1},
+META = {"show": {"tmdb_id": 9, "name": "작품", "episode": 1},
         "cast": [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}]}
 
 
@@ -41,7 +41,7 @@ class DramaBundleTest(unittest.TestCase):
             root = Path(tmp) / "ep1"
             make(root)
             d = bundle.build(root, META)
-        self.assertEqual(d["schema_version"], 2)
+        self.assertEqual(d["schema_version"], "3.0.0")
         h = d["header"]
         self.assertEqual((h["genre"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
         self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0}])  # 사진 주소는 안 넣음
