@@ -1,7 +1,7 @@
 """analyzer.json (드라마, schema_version 2): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
 
     {schema_version: 2,
-     header:   {video_id, video_type: "drama", range, show, cast, characters, segment_types},
+     header:   {video_id, genre: "drama", range, show, cast, characters, segment_types},
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
 
@@ -107,7 +107,7 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
 
     return {
         "schema_version": SCHEMA_VERSION,
-        "header": {"video_id": work_dir.name, "video_type": "drama", "range": {"from_sec": start, "to_sec": end},
+        "header": {"video_id": work_dir.name, "genre": "drama", "range": {"from_sec": start, "to_sec": end},
                    "show": meta.get("show") or {}, "cast": cast, "characters": characters, "segment_types": SEGMENT_TYPES},
         "segments": cuts,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

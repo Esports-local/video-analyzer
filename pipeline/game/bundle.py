@@ -3,7 +3,7 @@
 run_pipeline 이 끝날 때마다 <outputs>/<영상>/analyzer.json 을 다시 만든다. 단계 파일(work/*.json)은 그대로 둔다.
 
     {schema_version,
-     header:   {video_id, video_type, range, context(header 단계 결과), game, players, clock, segment_types},
+     header:   {video_id, genre, range, context(header 단계 결과), game, players, clock, segment_types},
      segments: [phase{fields, children: [cut{fields}]}]  시간순. 그 시간의 데이터는 전부 cut 안에 있다}
 header.sync: 시계 동기화 검증 (timeline.sync: op.gg 킬 ↔ 화면 팀 킬 수 변화 차이), header.event_source: opgg · ocr
 
@@ -80,7 +80,7 @@ def build(work_dir: Path) -> dict:
 
     return {
         "schema_version": 1,
-        "header": {"video_id": work_dir.name, "video_type": "lol", "range": {"from_sec": start, "to_sec": end},
+        "header": {"video_id": work_dir.name, "genre": "lol", "range": {"from_sec": start, "to_sec": end},
                    "context": header or {}, "game": ctx.get("game", {}), "players": players, "clock": clock,
                    "event_source": tl.get("source"), "sync": tl.get("sync") or {}, "segment_types": SEGMENT_TYPES},
         "segments": _phases(nodes, ctx.get("game") or {}),

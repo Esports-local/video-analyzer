@@ -13,7 +13,7 @@ def stage(work, name, result):
     (work / f"{name}.json").write_text(json.dumps({"stage": name, "result": result}, ensure_ascii=False), encoding="utf-8")
 
 
-META = {"video_type": "drama", "show": {"tmdb_id": 9, "name": "작품", "episode": 1},
+META = {"genre": "drama", "show": {"tmdb_id": 9, "name": "작품", "episode": 1},
         "cast": [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}]}
 
 
@@ -43,7 +43,7 @@ class DramaBundleTest(unittest.TestCase):
             d = bundle.build(root, META)
         self.assertEqual(d["schema_version"], 2)
         h = d["header"]
-        self.assertEqual((h["video_type"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
+        self.assertEqual((h["genre"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
         self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0}])  # 사진 주소는 안 넣음
         self.assertEqual(h["characters"], [{"id": "char-10", "tmdb_person_id": 10, "actor": "배우1", "role": "주인공",
                                             "score": 0.6, "scene_count": 2, "thumb_url": "data:x"}])  # 못 맞춘 F1 은 빠짐
@@ -111,7 +111,7 @@ class WriteBundleTest(unittest.TestCase):
             write_bundle(root)  # 장르는 work/job.json, 작품·출연진은 work/header.json
             d = json.loads((root / "analyzer.json").read_text())
         h = d["header"]
-        self.assertEqual((h["video_type"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1}))
+        self.assertEqual((h["genre"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1}))
         self.assertEqual(h["characters"][0]["actor"], "배우1")
 
     def test_default_is_lol(self):
@@ -121,7 +121,7 @@ class WriteBundleTest(unittest.TestCase):
             stage(root / "work", "preprocess", {"duration_sec": 30})
             write_bundle(root)
             d = json.loads((root / "analyzer.json").read_text())
-        self.assertEqual(d["header"]["video_type"], "lol")
+        self.assertEqual(d["header"]["genre"], "lol")
 
 
 if __name__ == "__main__":

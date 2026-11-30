@@ -2,7 +2,7 @@
  "schema_version": 2,
  "header": {
   "video_id": "example_drama_ep3",
-  "video_type": "drama",
+  "genre": "drama",
   "range": {"from_sec": 0.0, "to_sec": 42.0},
   "show": {"tmdb_id": 900001, "name": "예시 드라마 (가상)", "episode": 3},
   "cast": [

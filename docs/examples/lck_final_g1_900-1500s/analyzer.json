@@ -2,7 +2,7 @@
  "schema_version": 1,
  "header": {
   "video_id": "lck_final_1080_900-1500s",
-  "video_type": "lol",
+  "genre": "lol",
   "range": {
    "from_sec": 900.0,
    "to_sec": 1500.0
