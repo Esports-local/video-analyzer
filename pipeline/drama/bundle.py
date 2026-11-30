@@ -1,7 +1,7 @@
-"""analyzer.json (드라마, schema_version "3.1.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
+"""analyzer.json (드라마, schema_version "3.2.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
 
-    {schema_version: "3.1.0",
-     header:   {video_id, genre: "drama", range, show, cast, characters, stages, transitions, segment_types},
+    {schema_version: "3.2.0",
+     header:   {video_id, genre: "drama", range, show, cast, characters, stages, transitions, highlights, segment_types},
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
 
@@ -12,6 +12,8 @@ header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role,
                   id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id
 header.stages      결과가 있는 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간, 3.1.0)
 header.transitions segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black}] (컷 검수는 이 id 로, 3.1.0)
+header.highlights  추천 장면 [{id, rank, start_sec, end_sec, duration_sec, line_ids, cuts, characters, title, titles, reason,
+                   source, warnings}] 순위 순 (highlights 단계, LLM. 없거나 실패면 [], 3.2.0)
 
 cut.fields   from_sec · to_sec · transition_in(cut · dissolve · wipe, 영상 시작이면 null) · characters(이 장면에 나온 인물 id)
 line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixes)
@@ -30,7 +32,7 @@ from pathlib import Path
 from pipeline.bundle_parts import load as _load, stages_done, transitions
 from pipeline.genres import GENRES
 
-SCHEMA_VERSION = "3.1.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
+SCHEMA_VERSION = "3.2.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
 
 SEGMENT_TYPES = {
     "cut": {
@@ -113,7 +115,7 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
         "header": {"video_id": work_dir.name, "genre": "drama", "range": {"from_sec": start, "to_sec": end},
                    "show": meta.get("show") or {}, "cast": cast, "characters": characters,
                    "stages": stages_done(work, GENRES["drama"]["stages"]), "transitions": transitions(seg),
-                   "segment_types": SEGMENT_TYPES},
+                   "highlights": (_load(work, "highlights") or {}).get("candidates") or [], "segment_types": SEGMENT_TYPES},
         "segments": cuts,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

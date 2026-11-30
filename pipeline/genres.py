@@ -13,7 +13,7 @@ GENRES: dict[str, dict] = {
         "defaults": {},
     },
     "drama": {
-        "stages": ["header", "preprocess", "segments", "asr", "characters"],
+        "stages": ["header", "preprocess", "segments", "asr", "characters", "highlights"],
         "modules": {"header": "pipeline.drama.header"},  # TMDB 작품·출연진
         "defaults": {"segments": {"layout": None}},      # 화면 종류 규칙은 LoL 중계용 → 장면 나누기만
     },

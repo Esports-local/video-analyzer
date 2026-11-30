@@ -33,6 +33,7 @@ STAGES = [
     "roi_ocr",     # 중계 화면 고정 영역(선수·팀·KDA·골드·시간) OCR -> 값이 이어진 구간
     "asr",         # faster-whisper (내장 Silero VAD, word timestamps) -> 해설 대사 줄
     "characters",  # 드라마: 얼굴 찾기·묶기(InsightFace) + TMDB 배우 사진 맞추기. segments 뒤
+    "highlights",  # 드라마: LLM 이 대사를 읽고 추천 장면(대사 범위)·제목·순위를 고름. asr·characters 뒤
     "timeline",    # 화면 숫자(팀 킬·타워·오브젝트) 변화 → 경기 이벤트 (숏폼 기준점), LLM 없음
     "context",     # 바디: 영상 기준 경기 데이터 (시계·구간 종류·이벤트 태그·초 단위 신호), LLM 없음
     "shorts",      # 숏폼 후보: 컷을 대사로 이어 장면으로 묶고 킬·오브젝트가 있는 live 장면을 고름, LLM 없음
@@ -47,6 +48,7 @@ IMPLEMENTED = {
     "roi_ocr": "pipeline.screen.roi_ocr",
     "asr": "pipeline.audio.asr",
     "characters": "pipeline.drama.characters",
+    "highlights": "pipeline.drama.highlights",
     "timeline": "pipeline.game.timeline",
     "context": "pipeline.game.context",
     "shorts": "pipeline.shorts.scenes",

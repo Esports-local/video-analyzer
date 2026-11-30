@@ -239,6 +239,32 @@ class DramaHeaderResult(BaseModel):
     error: str | None = None
 
 
+class DramaHighlight(BaseModel):
+    """드라마 추천 장면 하나 (pipeline/drama/highlights.py). LLM 이 대사 범위·제목·순위를 고르고 코드가 검사한 최종값."""
+
+    id: str                          # h1, h2 … (순위 순)
+    rank: int
+    start_sec: float                 # 장면 컷 경계에 맞춘 구간
+    end_sec: float
+    duration_sec: float
+    line_ids: list[int]              # [시작 대사, 끝 대사]
+    cuts: list[str] = []             # analyzer.json 컷 id
+    characters: list[str] = []       # 구간에 나온 인물 id (char-<배우 id>)
+    title: str
+    titles: list[str] = []
+    reason: str = ""
+    source: str = "llm"              # llm · llm+fixed (코드가 제목·구간을 고침)
+    warnings: list[str] = []
+
+
+class HighlightsResult(BaseModel):
+    """드라마 highlights 단계. LLM 을 못 쓰면 candidates 는 비고 error. 자세한 기록은 work/highlights_llm.json."""
+
+    candidates: list[DramaHighlight] = []
+    model: str | None = None
+    error: str | None = None
+
+
 class HeaderResult(BaseModel):
     """세트 영상의 경기 기본 정보 (pipeline/header/). op.gg·Data Dragon 만으로 만든다. 받지 못하면 error 만 채운다."""
 

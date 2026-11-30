@@ -58,6 +58,7 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 | segments | 장면 전환 (cut · dissolve · wipe, TransNetV2) + 화면 종류 (live · replay · postgame · countdown · draft · break) + 경기 구간 | LCK 규칙 완료 |
 | roi_ocr | 고정 영역 OCR (RapidOCR 인식만) → 같은 값이 이어진 구간 | 완료 (실제 영상 확인) |
 | asr | faster-whisper (Silero VAD) → 대사 | 완료 (실제 영상 확인) |
+| highlights | 드라마: LLM(Gemini, 회차당 1번)이 대사 전체를 읽고 추천 장면(대사 범위)·제목 3개·순위를 고름 → 코드가 검사(없는 대사·순서·겹침은 버림, 제목 규칙, 컷 경계로 넓힘) → `work/highlights.json`, 기록 `work/highlights_llm.json`. analyzer.json `header.highlights` | 구현 (11-30 「100일의 거짓말」 1화 6분: 장면 3개, 18초) |
 | characters | 드라마: 얼굴 찾기·묶기 (InsightFace buffalo_l, segments 구간 1fps) → F1, F2 … + TMDB 배우 사진과 맞추기 (api 가 `cast` 를 넘김) → `work/characters.json` | 구현 (실제 드라마 영상 확인 전) |
 | translate | 조건별 번역 (Gemini) | 지움 (git 기록) |
 | evaluate | 고유명사 오역 판정, 조건별 집계 | 예정 |
@@ -75,10 +76,10 @@ e스포츠 중계를 **음성만으로 번역하면 선수명·팀명·챔피언
 
 ### api 에 넘기는 결과 (`outputs/<영상명>/analyzer.json`)
 api 는 analyzer 결과 중 `analyzer.json` 하나만 읽는다 (단계 파일 `work/*.json` 은 analyzer 안에서만 쓴다). 분석이 끝날 때마다 장르에 맞게 다시 만든다.
-- `schema_version`: 장르별 semver (LoL `2.1.0` · 드라마 `3.1.0`). 칸 이름 변경·삭제 = major, 칸 추가 = minor. api 는 (header.genre, 지금 앞자리)가 아니면 읽지 않는다 (`video-api/domain/common/bundle.py` `SUPPORTED`), 분석을 다시 돌려 새로 만든다
+- `schema_version`: 장르별 semver (LoL `2.1.0` · 드라마 `3.2.0`). 칸 이름 변경·삭제 = major, 칸 추가 = minor. api 는 (header.genre, 지금 앞자리)가 아니면 읽지 않는다 (`video-api/domain/common/bundle.py` `SUPPORTED`), 분석을 다시 돌려 새로 만든다
 - header 공통: `genre` · `range` · `stages`(결과가 있는 단계와 걸린 시간) · `transitions`(segments 장면 전환, 컷 검수 id)
 - LoL header: `context`(op.gg 경기 정보) · `players` · `screen`(화면 OCR runs) · `shorts`(clips · candidates) · `timeline_events` / segments: phase → cut(events · lines · state · signals)
-- 드라마 header: `show` · `cast`(사진 주소 포함) · `characters`(배우를 맞춘 사람, id `char-<배우 id>`) / segments: cut → line(speaker · on_screen)
+- 드라마 header: `show` · `cast`(사진 주소 포함) · `characters`(배우를 맞춘 사람, id `char-<배우 id>`) · `highlights`(추천 장면, 3.2.0) / segments: cut → line(speaker · on_screen)
 
 ## 5. 평가와 케이스셋
 
