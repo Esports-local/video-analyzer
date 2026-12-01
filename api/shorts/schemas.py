@@ -1,4 +1,4 @@
-"""/shorts 요청·응답 모양 (api ↔ analyzer 연동 스펙, docs/PLAN.md 6장). api 는 이 모양만 믿는다."""
+"""/shorts 요청·응답 모양 (api ↔ analyzer 연동 스펙). api 는 이 모양만 믿는다."""
 
 from typing import Literal
 

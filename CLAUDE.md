@@ -1,9 +1,7 @@
 # video-analyzer — 분석 파이프라인 (FastAPI)
 
-> 프로젝트 전체 구성, 결정 사항, 저장소 구조는 **`docs/PLAN.md`가 기준**이다 (api·ui 레포도 이 파일을 본다). 작업 전에 반드시 읽는다.
 > 주제: LoL 중계 영상 → 경기 정보(header) + 화면 OCR + 해설 받아쓰기로 시간별 경기 데이터를 만들고, 그걸로 숏폼을 만든다.
-> 드라마 스토리 예측 버전(faces·similarity·scenes·vlm·episode 단계)은 `drama` 브랜치에 있다.
-> api ↔ analyzer 연동 스펙은 `api/<엔드포인트>/schemas.py`와 docs/PLAN.md 6장이 기준이다 (`/videos`, `/jobs`, `/shorts`). 바꾸면 video-api 의 `api/games/analyzer.py`도 같이 고친다.
+> api ↔ analyzer 연동 스펙은 `api/<엔드포인트>/schemas.py`가 기준이다 (`/videos`, `/jobs`, `/shorts`). 바꾸면 video-api 의 `domain/common/games/analyzer.py`도 같이 고친다.
 
 ## 스킬 먼저 (esports-dev 플러그인)
 아래 작업은 코드를 보거나 명령을 치기 전에 해당 스킬을 먼저 부른다. 이 문서의 구조·명령만 보고 바로 하면 스킬에 적힌 순서와 같이 고칠 곳(스펙, 다른 레포)을 빠뜨린다.
@@ -57,7 +55,7 @@ docker run --rm -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipe
 ## 모델
 TransNetV2(장면 전환, CPU) · RapidOCR(글자 인식, CPU: 화면 OCR · 화면 종류) · faster-whisper(ASR, Silero VAD 내장) · InsightFace buffalo_l(드라마 얼굴 검출·인식, CPU, 비상업 연구용) · pyannote Community-1(화자 구분, 선택, HF_TOKEN)
 
-## 규칙 요약 (상세는 docs/PLAN.md)
+## 규칙 요약
 - 시간은 초 단위 float, 단계 결과 JSON에는 `schema_version`
 - analyzer.json 의 `schema_version` 은 장르별 semver 문자열 (LoL `game/bundle.py`, 드라마 `drama/bundle.py` 의 `SCHEMA_VERSION`). 칸 이름 변경·삭제 = major, 칸 추가 = minor, 값만 바뀜 = patch. 읽는 쪽은 header.genre 를 먼저 보고 버전을 본다. 옛 버전은 읽지 않는다: (genre, 현재 major) 가 아니면 오류로 처리하고 분석을 다시 돌려 새로 만든다
 - `work/`: 단계별 중간 결과 (외부 공개 안 함) · `shorts/`: 숏폼 렌더 결과

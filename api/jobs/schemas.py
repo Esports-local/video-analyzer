@@ -1,4 +1,4 @@
-"""/jobs 요청·응답 모양 (api ↔ analyzer 연동 스펙, docs/PLAN.md 6장). api 는 이 모양만 믿는다.
+"""/jobs 요청·응답 모양 (api ↔ analyzer 연동 스펙). api 는 이 모양만 믿는다.
 
 요청은 genre 로 갈린다 (pydantic 판별 필드). 장르마다 context 모양이 다르고, 모르는 칸이 있으면 422.
     lol:   context {match, set, terms_extra, cut_fixes}   (header 단계는 match·set 이 있어야 돈다)

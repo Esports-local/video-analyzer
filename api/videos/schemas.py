@@ -1,4 +1,4 @@
-"""/videos 응답 모양 (api ↔ analyzer 연동 스펙, docs/PLAN.md 6장). api 는 이 모양만 믿는다.
+"""/videos 응답 모양 (api ↔ analyzer 연동 스펙). api 는 이 모양만 믿는다.
 
 GET /videos/{name}/file 은 JSON 이 아니라 원본 영상 파일 그대로다 (Range 요청 가능, 없으면 404).
 api 는 이 주소를 GET /games/{id} 의 video_url 로 ui 에 넘긴다.

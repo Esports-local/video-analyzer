@@ -14,7 +14,6 @@ LoL 중계 분석 → 숏폼 프로젝트의 **분석 파이프라인**. 중계 
 ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 video-api 에 있다.
 
 ## 기준 문서
-- 계획·결정·지금까지 결과: [`docs/PLAN.md`](docs/PLAN.md) (세 레포 공통 기준, 6장이 레포 연동)
 - api ↔ analyzer 요청·응답 모양: `api/<엔드포인트>/schemas.py`
 - 단계별 상세 동작·파라미터·작업 규칙: [`CLAUDE.md`](CLAUDE.md)
 
