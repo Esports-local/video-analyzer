@@ -12,6 +12,13 @@ class AppTest(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
 
+    def test_genres(self):
+        """장르 정의 한 곳(pipeline/genres.py) → GET /genres. api 는 이것만 받아 쓴다."""
+        body = self.client.get("/genres").json()
+        self.assertEqual([g["key"] for g in body], ["lol", "drama"])
+        self.assertEqual(body[0]["stages"], ["header", "preprocess", "segments", "roi_ocr", "asr", "timeline", "context", "shorts"])
+        self.assertEqual(body[1]["stages"], ["header", "preprocess", "segments", "asr", "characters", "highlights"])
+
     def test_health(self):
         res = self.client.get("/health")
         self.assertEqual(res.status_code, 200)
