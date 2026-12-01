@@ -110,7 +110,7 @@ def run_pipeline(
             전체 결과를 덮지 않는다. 결과 시각은 원본 영상 기준 그대로다.
         genre: 장르 (pipeline/genres.py). 주면 context 와 함께 work/job.json 에 두고, 안 주면 저장해 둔 것을 쓴다
             (CLI 로 단계 하나만 다시 돌릴 때). 둘 다 없으면 lol.
-        context: 장르별 요청 정보 (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode). 단계 설정으로 옮긴다.
+        context: 장르별 요청 정보 (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode·cut_fixes). 단계 설정으로 옮긴다.
 
     Returns:
         {단계 이름: 결과 파일 경로}. 건너뛴 단계는 None.

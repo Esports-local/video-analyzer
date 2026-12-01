@@ -60,6 +60,37 @@ class DramaBundleTest(unittest.TestCase):
         self.assertEqual(ln["fields"], {"from_sec": 19.7, "to_sec": 21, "text": "こんにちは", "language": "ja",
                                         "speaker": None, "speaker_score": None, "speaker_source": None, "on_screen": []})
 
+    def test_cut_fixes(self):
+        """사람이 고친 컷: 장면은 고친 컷으로, header.transitions 는 원래 전환, 인물은 얼굴 시각으로. 지난 highlights 설정도 읽는다."""
+        fixes = [{"transition_id": 1, "orig_start_sec": 10.0, "orig_kind": "cut", "removed": True},
+                 {"transition_id": None, "start_sec": 25.0, "end_sec": 25.0, "kind": "cut"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            work = root / "work"
+            stage(work, "segments", {
+                "transitions": [{"id": 1, "kind": "cut", "start_sec": 10.0, "end_sec": 10.0},
+                                {"id": 2, "kind": "dissolve", "start_sec": 19.5, "end_sec": 20.0}],
+                "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None, "transition_out": 1},
+                             {"id": 2, "start_sec": 10, "end_sec": 19.5, "transition_in": 1, "transition_out": 2},
+                             {"id": 3, "start_sec": 20, "end_sec": 30, "transition_in": 2, "transition_out": None}]})
+            chars = json.loads((work / "characters.json").read_text(encoding="utf-8"))
+            chars["result"]["faces"][1]["times"] = [5.0, 27.0]
+            (work / "characters.json").write_text(json.dumps(chars), encoding="utf-8")
+            d = bundle.build(root, META, cut_fixes=fixes)
+            (work / "highlights.json").write_text(json.dumps({"stage": "highlights", "params": {"cut_fixes": fixes},
+                                                              "result": {"candidates": [], "error": "LLM 없음"}}), encoding="utf-8")
+            again = bundle.build(root, META)  # 설정을 안 주면 지난 highlights 의 cut_fixes
+            plain = bundle.build(root, META, cut_fixes=[])
+        cuts = d["segments"]
+        self.assertEqual([(c["fields"]["from_sec"], c["fields"]["to_sec"]) for c in cuts], [(0, 19.5), (20.0, 25.0), (25.0, 30)])
+        self.assertEqual([c["fields"]["transition_in"] for c in cuts], [None, "dissolve", "cut"])
+        self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
+        self.assertEqual([t["id"] for t in d["header"]["transitions"]], [1, 2])  # 컷 검수는 원래 전환
+        self.assertEqual(again["segments"], d["segments"])
+        self.assertEqual(len(plain["segments"]), 3)
+        self.assertEqual(plain["segments"][1]["fields"]["from_sec"], 10)
+
     def test_on_screen_from_face_times(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "ep1"

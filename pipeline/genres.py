@@ -2,7 +2,7 @@
 
 요청(/jobs, CLI)은 genre 와 그 장르의 context 를 준다 (api/jobs/schemas.py 가 모양을 검사).
     lol:   {match, set, terms_extra, cut_fixes}  → header.match·set, asr.terms_extra, context.cut_fixes
-    drama: {tmdb_query, episode}                  → header.tmdb_query·episode (드라마 header 단계가 TMDB 를 부른다)
+    drama: {tmdb_query, episode, cut_fixes}       → header.tmdb_query·episode (드라마 header 단계가 TMDB 를 부른다), highlights.cut_fixes
 드라마의 다른 단계(characters 배우 사진, asr 이름 교정, analyzer.json 헤더)는 work/header.json 을 읽는다.
 """
 
@@ -56,5 +56,8 @@ def _from_context(genre: str, c: dict) -> dict[str, dict]:
             out["context"] = {"cut_fixes": c["cut_fixes"]}
         return out
     if genre == "drama":
-        return {"header": {"tmdb_query": c.get("tmdb_query"), "episode": c.get("episode")}}
+        out = {"header": {"tmdb_query": c.get("tmdb_query"), "episode": c.get("episode")}}
+        if c.get("cut_fixes"):  # 사람이 고친 컷 → 추천 장면 경계·analyzer.json 장면 (LoL 은 context)
+            out["highlights"] = {"cut_fixes": c["cut_fixes"]}
+        return out
     return {}

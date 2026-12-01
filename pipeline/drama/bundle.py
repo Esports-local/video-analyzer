@@ -22,12 +22,16 @@ line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixe
              speaker(말한 인물 id 또는 null) · speaker_score(0~1 또는 null) · speaker_source(face · voice · both 또는 null)
              on_screen(대사가 나오는 동안 화면에 있던 인물 id. characters 결과에 얼굴 등장 시각 times 가 있을 때만.
              얼굴 검사가 sample_fps 간격이라 대사 앞뒤로 검사 간격의 절반씩 넓혀 본다)
-장면은 segments 단계의 컷이다. 대사는 시작 시각이 든 장면에, 장면 사이(전환 구간)면 바로 앞 장면, 첫 장면 앞이면 첫 장면에 넣는다.
+장면은 segments 단계의 컷이다. 사람이 고친 컷(cut_fixes, ui 컷 검수 → api 9번 → highlights 단계 설정)이 있으면
+그것을 적용한 컷이다 (pipeline/game/cut_fixes.py, LoL 의 context 단계와 같은 방식). 적용한 컷은 work/highlights.json 의
+params.cut_fixes 에서 읽어 analyzer.json 을 다시 만들 때도 같다. header.transitions 는 원래 전환 그대로 (컷 검수가 이 id 로 저장).
+고친 컷이면 장면에 나온 인물은 얼굴이 잡힌 시각(times)으로 정한다 (characters 의 segment_ids 는 원래 구간 번호라서). 대사는 시작 시각이 든 장면에, 장면 사이(전환 구간)면 바로 앞 장면, 첫 장면 앞이면 첫 장면에 넣는다.
 말한 사람(speaker), 1차 화면 기준 (speaker_source face): 대사 중 화면에 맞춘 인물이 한 명뿐이고 단역(못 맞춘 얼굴)도
 없으면 그 사람. speaker_score 는 대사 시간 동안 그 사람 얼굴이 보인 비율 (검사 횟수 기준, 0~1).
 여럿이 나오거나 아무도 없으면 null (목소리 구분 voice 는 예정). 반응 숏(듣는 사람 얼굴)이면 틀릴 수 있다.
 """
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -68,12 +72,13 @@ def char_id(tmdb_person_id: int) -> str:
     return f"char-{tmdb_person_id}"
 
 
-def build(work_dir: Path, meta: dict | None = None) -> dict:
+def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None = None) -> dict:
     """드라마 단계 결과 → analyzer.json.
 
     Args:
         work_dir: 회차 작업 디렉터리 (work/ 아래 단계 결과).
         meta: {show, cast}. 안 주면 work/header.json (드라마 header 단계 결과).
+        cut_fixes: 사람이 고친 컷. 안 주면 지난 highlights 단계에 쓴 것 (work/highlights.json params.cut_fixes).
     """
     work = work_dir / "work"
     if meta is None:
@@ -83,7 +88,14 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
     pre, seg = _load(work, "preprocess") or {}, _load(work, "segments") or {}
     asr, chars = _load(work, "asr") or {}, _load(work, "characters") or {}
     start = pre.get("range_start_sec") or 0.0
-    segments = seg.get("segments") or []
+    if cut_fixes is None:
+        cut_fixes = saved_cut_fixes(work)
+    fixed = None
+    if seg and cut_fixes:
+        from pipeline.game import cut_fixes as cf
+        fixed, _ = cf.apply(seg, cut_fixes)
+    cut_src = fixed or seg  # 장면은 고친 컷, header.transitions 는 원래 전환
+    segments = cut_src.get("segments") or []
     end = pre.get("duration_sec") or max((s["end_sec"] for s in segments), default=start)
     cast = [{k: c.get(k) for k in ("tmdb_person_id", "actor", "role", "order", "photo_url")} for c in meta.get("cast") or []]
     by_person = {c["tmdb_person_id"]: c for c in cast}
@@ -97,7 +109,7 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
                    "role": by_person.get(f["tmdb_person_id"], {}).get("role"),
                    **{k: f.get(k) for k in ("score", "scene_count", "thumb_url")}} for f in faces]
 
-    kinds = {t["id"]: t.get("kind") for t in seg.get("transitions") or []}
+    kinds = {t["id"]: t.get("kind") for t in cut_src.get("transitions") or []}
     segments = segments or [{"id": 1, "start_sec": start, "end_sec": end, "transition_in": None}]
     cuts = [{"id": f"cut-{s['id']}", "type": "cut",
              "fields": {"from_sec": s["start_sec"], "to_sec": s["end_sec"],
@@ -105,6 +117,11 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
              "children": []} for s in segments]
     by_segment = {s["id"]: c for s, c in zip(segments, cuts)}
     for f in faces:  # 얼굴 수가 많은 사람 순으로 장면에 넣는다
+        if fixed:  # 구간 번호가 바뀌었으므로 얼굴이 잡힌 시각으로
+            for c in cuts:
+                if _hits(f, c["fields"]["from_sec"], c["fields"]["to_sec"] - 1e-6):
+                    c["fields"]["characters"].append(char_id(f["tmdb_person_id"]))
+            continue
         for sid in f.get("segment_ids") or []:
             if sid in by_segment:
                 by_segment[sid]["fields"]["characters"].append(char_id(f["tmdb_person_id"]))
@@ -122,6 +139,15 @@ def build(work_dir: Path, meta: dict | None = None) -> dict:
         "segments": cuts,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+
+
+def saved_cut_fixes(work: Path) -> list[dict]:
+    """지난 highlights 단계에 쓴 사람이 고친 컷 (work/highlights.json params.cut_fixes, 없으면 []).
+    highlights 결과가 실패(error)여도 설정은 남아 있으므로 파일을 직접 읽는다."""
+    path = work / "highlights.json"
+    if not path.exists():
+        return []
+    return (json.loads(path.read_text(encoding="utf-8")).get("params") or {}).get("cut_fixes") or []
 
 
 def _cut_at(cuts: list[dict], t: float) -> dict:

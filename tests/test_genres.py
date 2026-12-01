@@ -32,6 +32,8 @@ class GenresTest(unittest.TestCase):
         drama = genres.stage_params("drama", {"tmdb_query": "작품", "episode": 3}, None)
         self.assertEqual(drama, {"segments": {"layout": None}, "header": {"tmdb_query": "작품", "episode": 3}})
         self.assertEqual(genres.module_of("drama", "header"), "pipeline.drama.header")
+        fixes = [{"transition_id": 1, "orig_start_sec": 1.0, "orig_kind": "cut", "removed": True}]
+        self.assertEqual(genres.stage_params("drama", {"cut_fixes": fixes}, None)["highlights"], {"cut_fixes": fixes})
         self.assertIsNone(genres.module_of("lol", "header"))
 
 

@@ -34,7 +34,7 @@ def main():
     parser.add_argument("--start-sec", type=float, help="이 초부터 분석 (예: 900). 결과 시각은 원본 기준")
     parser.add_argument("--max-sec", type=float, help="몇 초만 분석 (예: 300). 결과는 <영상명>_<시작>-<끝>s/ 에 따로")
     parser.add_argument("--genre", choices=sorted(GENRES), help="장르 (안 주면 저장된 장르, 없으면 lol)")
-    parser.add_argument("--context", type=json.loads, help="장르별 요청 정보 JSON (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode)")
+    parser.add_argument("--context", type=json.loads, help="장르별 요청 정보 JSON (lol: match·set·terms_extra·cut_fixes, drama: tmdb_query·episode·cut_fixes)")
     parser.add_argument("--set", action="append", default=[], metavar="STAGE.KEY=VALUE",
                         help='단계 설정 덮어쓰기. 값은 JSON 으로 읽고 안 되면 문자열 (예: header.match=32655)')
     args = parser.parse_args()

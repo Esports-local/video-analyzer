@@ -37,6 +37,7 @@ DEFAULT_PARAMS = {
     "max_sec": 90.0,     # LLM 에 주는 장면 길이 기준 (넘어도 버리지 않음)
     "use_llm": True,
     "llm_model": llm.DEFAULT_MODEL,
+    "cut_fixes": [],     # 사람이 고친 컷 (ui 컷 검수 → api 9번). 장면 경계를 이 컷에 맞춘다. analyzer.json 도 이 값으로 만든다
 }
 
 SYSTEM_PROMPT = """너는 드라마 하이라이트 편집자다. 입력은 드라마 한 회차(또는 그 일부)의 대사 목록(JSON)이다.
@@ -79,7 +80,13 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     p = {**DEFAULT_PARAMS, **(params or {})}
     if not stage_path(work_dir, "asr").exists():
         raise FileNotFoundError("highlights 는 work/asr.json 이 필요합니다 (asr 단계 먼저)")
-    data = bundle.build(work_dir)
+    data = bundle.build(work_dir, cut_fixes=p["cut_fixes"])
+    if p["cut_fixes"]:
+        from pipeline.game import cut_fixes
+        seg = json.loads(stage_path(work_dir, "segments").read_text(encoding="utf-8")).get("result") if stage_path(work_dir, "segments").exists() else None
+        if seg:
+            p["cut_fixes_applied"] = cut_fixes.apply(seg, p["cut_fixes"])[1]
+            log.info("highlights: 사람이 고친 컷 적용 %s", p["cut_fixes_applied"])
     inp = build_input(data)
     work = work_dir / "work"
     prev_path = work / "highlights_llm.json"
