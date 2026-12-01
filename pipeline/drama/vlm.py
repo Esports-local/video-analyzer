@@ -6,8 +6,9 @@
 - 컷은 analyzer.json 의 컷(사람이 고친 컷 cut_fixes 가 있으면 반영한 것)이다. 결과는 컷 시각으로 analyzer.json 에 붙는다.
 - 연속 컷 chunk_size 개를 한 요청으로 보낸다. 묶음 경계에서 same_as_prev 를 판단하게 바로 앞 컷 하나를 참고로 같이 보낸다.
 - 요청마다 앞에 작품 정보(작품·회차·장르·줄거리·이번 회 줄거리·이번 회 등장인물)를 붙인다 (header 단계 결과).
-- 같은 묶음(프롬프트 버전·모델·컷 시각·대사·프레임 시각이 같음)은 지난 응답을 다시 쓴다 (work/vlm_llm.json).
-  컷 검수로 컷을 고친 뒤 다시 돌리면 바뀐 컷이 든 묶음만 다시 묻는다.
+- 지난 답은 컷마다 둔다 (work/vlm_llm.json). 컷 열쇠(보내는 글·인물 이름·프레임·앞 컷·작품 정보·프롬프트)가 같으면 다시 쓰고,
+  새로 물을 컷만 영상 순서로 이어진 것끼리 묶어 묻는다. 컷 검수로 컷을 고친 뒤 다시 돌리면 바뀐 컷과 바로 뒤 컷만 다시 묻는다.
+  읽지 못한 응답·실패한 묶음은 답으로 두지 않아 다음에 다시 묻는다.
 - 이미지는 media_resolution LOW (한 장 280토큰), 생각 수준 low. 한 번에 한 요청 (429 는 llm.py 가 기다렸다 다시).
 """
 
@@ -38,7 +39,7 @@ DEFAULT_PARAMS = {
     "llm_model": llm.DEFAULT_MODEL,
     "media_resolution": "MEDIA_RESOLUTION_LOW",
     "thinking_level": "low",
-    "cut_fixes": None,          # 사람이 고친 컷. None 이면 지난 highlights 에 쓴 것 (drama/bundle.saved_cut_fixes)
+    "cut_fixes": None,          # 사람이 고친 컷. 주면 work/cut_fixes.json 에 두고 쓴다. None 이면 저장된 것 (drama/bundle.saved_cut_fixes)
 }
 
 SYSTEM_PROMPT = """너는 드라마 장면 기록 담당이다. 입력은 [작품 정보]와, 한 회차에서 연속된 컷 여러 개, 그리고 그 바로 앞 컷 하나(context)다.
@@ -81,7 +82,9 @@ def run(video: Path, work_dir: Path, params: dict | None = None, client=None) ->
     p = {**DEFAULT_PARAMS, **(params or {})}
     if not stage_path(work_dir, "segments").exists():
         raise FileNotFoundError("vlm 은 work/segments.json 이 필요합니다 (segments 단계 먼저)")
-    data = bundle.build(work_dir, cut_fixes=p["cut_fixes"])
+    if p["cut_fixes"] is not None:
+        bundle.save_cut_fixes(work_dir, p["cut_fixes"])
+    data = bundle.build(work_dir)  # 고친 컷은 work/cut_fixes.json (analyzer.json 과 같은 컷)
     cuts = [c for c in data.get("segments") or [] if c.get("type") == "cut"]
     header = data.get("header") or {}
     names = {c["id"]: _name(c) for c in header.get("characters") or []}
@@ -96,57 +99,71 @@ def run(video: Path, work_dir: Path, params: dict | None = None, client=None) ->
         result.cuts = list(out.values())
         return save_stage(work_dir, "vlm", result, _params(p))
 
+    # 지난 답은 컷마다 둔다 (work/vlm_llm.json "cuts": {컷 열쇠: 답}). 열쇠는 보내는 글 그대로(컷 정보·인물 이름·대사)
+    # + 프레임 시각 + 바로 앞 컷 + 작품 정보 + 프롬프트·모델. 컷이 하나 늘거나 줄어도 그 근처 컷만 다시 묻는다.
     cache_path = work_dir / "work" / "vlm_llm.json"
-    cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
-    used: dict[str, dict] = {}
-    usage = {"calls": 0, "reused": 0, "input_tokens": 0, "output_tokens": 0, "thoughts_tokens": 0, "images": 0}
-    gem = client or llm.Gemini(p["llm_model"])
-    size = _frame_size(video, p["frame_height"])
-    errors = []
-    for start in range(0, len(cuts), p["chunk_size"]):
-        chunk = cuts[start:start + p["chunk_size"]]
-        context = cuts[start - 1] if start else None
-        key = chunk_key(chunk, context, out, p, about)
-        rec = cache.get(key)
-        if rec and rec.get("raw"):
-            usage["reused"] += 1
-        else:
-            rec = ask(gem, video, size, chunk, context, out, names, about, p)
-            usage["calls"] += 1
-            for k, src in (("input_tokens", "promptTokenCount"), ("output_tokens", "candidatesTokenCount"),
-                           ("thoughts_tokens", "thoughtsTokenCount")):
-                usage[k] += rec["usage"].get(src) or 0
-            usage["images"] += rec["images"]
-        used[key] = rec
-        missing = apply_answer(rec.get("raw"), chunk, out)
-        if rec.get("error"):
-            errors.append(rec["error"])
-        elif missing:  # 답이 빠진 컷만 한 번 더 묻는다 (앞 컷을 참고로)
-            log.info("vlm: %s~%s 묶음에서 답이 빠진 컷 %d개 → 다시 물음", chunk[0]["id"], chunk[-1]["id"], len(missing))
-            again = [c for c in chunk if c["id"] in missing]
-            prev = {c["id"]: cuts[i - 1] if i else None for i, c in enumerate(cuts)}
-            rkey = chunk_key(again, prev[again[0]["id"]], out, p, about)
-            rec2 = cache.get(rkey) if (cache.get(rkey) or {}).get("raw") else None
-            if rec2 is None:
-                rec2 = ask(gem, video, size, again, prev[again[0]["id"]], out, names, about, p)
-                usage["calls"] += 1
-                for k, src in (("input_tokens", "promptTokenCount"), ("output_tokens", "candidatesTokenCount"),
-                               ("thoughts_tokens", "thoughtsTokenCount")):
-                    usage[k] += rec2["usage"].get(src) or 0
-                usage["images"] += rec2["images"]
-            used[rkey] = rec2
-            apply_answer(rec2.get("raw"), again, out)
-        log.info("vlm: 컷 %d/%d%s", min(start + p["chunk_size"], len(cuts)), len(cuts), " (지난 응답)" if rec is cache.get(key) else "")
-    cache_path.write_text(json.dumps(used, ensure_ascii=False, indent=1), encoding="utf-8")  # 지금 컷에 쓴 것만 남긴다
+    saved = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    answers: dict[str, dict] = saved["cuts"] if isinstance(saved.get("cuts"), dict) else {}
+    prev = {c["id"]: cuts[i - 1] if i else None for i, c in enumerate(cuts)}
+    keys = {c["id"]: cut_key(c, prev[c["id"]], out[c["id"]].frames_sec, names, p, about) for c in cuts}
+    todo = [c for c in cuts if keys[c["id"]] not in answers]
+    usage = {"calls": 0, "reused": len(cuts) - len(todo), "input_tokens": 0, "output_tokens": 0, "thoughts_tokens": 0, "images": 0}
+    calls, errors = [], []
+    if todo:
+        gem = client or llm.Gemini(p["llm_model"])
+        size = _frame_size(video, p["frame_height"])
+        for chunk in chunks(todo, cuts, p["chunk_size"]):
+            got, rec = _ask_and_check(gem, video, size, chunk, prev[chunk[0]["id"]], out, names, about, p, usage)
+            calls.append(rec)
+            missing = [c for c in chunk if c["id"] not in got]
+            if rec.get("error"):
+                errors.append(rec["error"])
+            elif missing:  # 답이 빠진 컷만 한 번 더 묻는다 (앞 컷을 참고로)
+                log.info("vlm: %s~%s 묶음에서 답이 빠진 컷 %d개 → 다시 물음", chunk[0]["id"], chunk[-1]["id"], len(missing))
+                more, rec2 = _ask_and_check(gem, video, size, missing, prev[missing[0]["id"]], out, names, about, p, usage)
+                calls.append(rec2)
+                got.update(more)
+            for cid, ans in got.items():
+                answers[keys[cid]] = ans
+            log.info("vlm: 새로 물은 컷 %d/%d", sum(1 for c in todo if keys[c["id"]] in answers), len(todo))
+    for c in cuts:  # 지난 답이든 새 답이든 컷 열쇠로 붙인다
+        if keys[c["id"]] in answers:
+            fill(out[c["id"]], answers[keys[c["id"]]])
+    keep = {keys[c["id"]]: answers[keys[c["id"]]] for c in cuts if keys[c["id"]] in answers}  # 지금 컷에 쓴 것만 남긴다
+    cache_path.write_text(json.dumps({"cuts": keep, "calls": calls}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     result.cuts = list(out.values())
     result.cuts_described = sum(1 for c in result.cuts if c.desc)
     result.usage = usage
     if errors:
-        result.error = f"{len(errors)}개 묶음 실패: {errors[0]}"
+        result.error = f"{len(errors)}개 묶음 실패: {errors[0]}"  # 실패한 묶음의 컷은 답이 저장되지 않아 다음에 다시 묻는다
     log.info("vlm: 설명 %d/%d컷, 호출 %d (재사용 %d), 토큰 입력 %d · 출력 %d · 생각 %d", result.cuts_described, len(cuts),
              usage["calls"], usage["reused"], usage["input_tokens"], usage["output_tokens"], usage["thoughts_tokens"])
     return save_stage(work_dir, "vlm", result, _params(p))
+
+
+def chunks(todo: list[dict], cuts: list[dict], size: int) -> list[list[dict]]:
+    """새로 물을 컷을 묶는다: 영상 순서로 이어진 컷끼리, size 개까지 (떨어진 컷은 다른 묶음 → 앞 컷 참고가 맞다)."""
+    order = {c["id"]: i for i, c in enumerate(cuts)}
+    out: list[list[dict]] = []
+    for c in todo:
+        if out and len(out[-1]) < size and order[c["id"]] == order[out[-1][-1]["id"]] + 1:
+            out[-1].append(c)
+        else:
+            out.append([c])
+    return out
+
+
+def _ask_and_check(gem, video, size, chunk, context, out, names, about, p, usage) -> tuple[dict[str, dict], dict]:
+    """한 묶음을 묻고 → ({컷 id: 검사한 답}, 호출 기록). 사용량은 usage 에 더한다."""
+    rec = ask(gem, video, size, chunk, context, out, names, about, p)
+    usage["calls"] += 1
+    for k, src in (("input_tokens", "promptTokenCount"), ("output_tokens", "candidatesTokenCount"),
+                   ("thoughts_tokens", "thoughtsTokenCount")):
+        usage[k] += rec["usage"].get(src) or 0
+    usage["images"] += rec["images"]
+    got = {} if rec.get("error") else check_answer(rec.get("raw"), chunk)  # 읽지 못한 응답은 답으로 두지 않는다 → 다음에 다시 물음
+    return got, rec
 
 
 def _params(p: dict) -> dict:
@@ -193,19 +210,24 @@ def _lines(cut: dict, names: dict[str, str]) -> list[str]:
     return out
 
 
-def _cut_text(cut: dict, names: dict[str, str], label: str = "") -> str:
+def _cut_info(cut: dict, names: dict[str, str]) -> dict:
+    """컷마다 보내는 정보 (cut_id 빼고). 열쇠도 이것으로 만든다."""
     f = cut["fields"]
     who = [names[c] for c in f.get("characters") or [] if names.get(c)]
-    info = {"cut_id": cut["id"], "t": round(f["from_sec"], 1), "d": round(f["to_sec"] - f["from_sec"], 1),
-            "who": who, "lines": _lines(cut, names)}
-    return f"{label}{json.dumps(info, ensure_ascii=False)}"
+    a, b = float(f["from_sec"]), float(f["to_sec"])  # 10 과 10.0 이 다른 열쇠가 되지 않게
+    return {"t": round(a, 1), "d": round(b - a, 1), "who": who, "lines": _lines(cut, names)}
 
 
-def chunk_key(chunk: list[dict], context: dict | None, out: dict[str, VlmCut], p: dict, about: str) -> str:
-    """묶음이 같으면 같은 키 (프롬프트·모델·해상도·작품 정보·컷 시각·대사·프레임 시각)."""
+def _cut_text(cut: dict, names: dict[str, str], label: str = "") -> str:
+    return f"{label}{json.dumps({'cut_id': cut['id'], **_cut_info(cut, names)}, ensure_ascii=False)}"
+
+
+def cut_key(cut: dict, context: dict | None, frames: list[float], names: dict[str, str], p: dict, about: str) -> str:
+    """컷 하나의 열쇠: 실제로 보내는 정보(시각·얼굴로 맞춘 인물 이름·말한 사람·대사) + 프레임 시각 + 바로 앞 컷 정보
+    + 작품 정보 + 프롬프트·모델·해상도. 얼굴 맞춤을 고쳐 이름이 바뀌면 다시 묻는다.
+    cut_id 는 넣지 않는다 (컷을 하나 고치면 뒤 컷 번호가 모두 바뀌므로, 넣으면 뒤 컷을 전부 다시 묻게 된다)."""
     body = [PROMPT_VERSION, p["llm_model"], p["media_resolution"], about, SYSTEM_PROMPT,
-            context and [context["fields"]["from_sec"], context["fields"]["to_sec"]]]
-    body += [[c["fields"]["from_sec"], c["fields"]["to_sec"], _lines(c, {}), out[c["id"]].frames_sec] for c in chunk]
+            _cut_info(context, names) if context else None, _cut_info(cut, names), frames]
     return hashlib.sha256(json.dumps(body, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
@@ -239,25 +261,28 @@ def ask(gem, video: Path, size: tuple[int, int], chunk: list[dict], context: dic
     return rec
 
 
-def apply_answer(raw: str | None, chunk: list[dict], out: dict[str, VlmCut]) -> list[str]:
-    """응답 → 컷마다 값 (코드 검사: 없는 컷 무시, 목록 밖 값은 none, intensity 0~3, desc 40자). 답이 빠진 컷 id 를 돌려준다."""
+def check_answer(raw: str | None, chunk: list[dict]) -> dict[str, dict]:
+    """응답 → {컷 id: 검사한 답} (코드 검사: 없는 컷 무시, 목록 밖 값은 none, intensity 0~3, desc 40자). 빠진 컷은 없다."""
     answers = {a.get("cut_id"): a for a in ((llm.parse_json(raw or "") or {}).get("cuts") or []) if isinstance(a, dict)}
-    missing = []
+    out = {}
     for c in chunk:
         a = answers.get(c["id"])
         if not a or not str(a.get("desc") or "").strip():
-            missing.append(c["id"])
             continue
-        v = out[c["id"]]
-        v.desc = str(a["desc"]).strip()[:DESC_MAX]
-        v.action = a.get("action") if a.get("action") in ACTIONS else "none"
-        v.emotion = a.get("emotion") if a.get("emotion") in EMOTIONS else "none"
         try:
-            v.intensity = min(3, max(0, int(a.get("intensity") or 0)))
+            intensity = min(3, max(0, int(a.get("intensity") or 0)))
         except (TypeError, ValueError):
-            v.intensity = 0
-        v.same_as_prev = bool(a.get("same_as_prev"))
-    return missing
+            intensity = 0
+        out[c["id"]] = {"desc": str(a["desc"]).strip()[:DESC_MAX],
+                        "action": a.get("action") if a.get("action") in ACTIONS else "none",
+                        "emotion": a.get("emotion") if a.get("emotion") in EMOTIONS else "none",
+                        "intensity": intensity, "same_as_prev": bool(a.get("same_as_prev"))}
+    return out
+
+
+def fill(v: VlmCut, ans: dict) -> None:
+    v.desc, v.action, v.emotion = ans["desc"], ans["action"], ans["emotion"]
+    v.intensity, v.same_as_prev = ans["intensity"], ans["same_as_prev"]
 
 
 def _frame_size(video: Path, height: int) -> tuple[int, int]:

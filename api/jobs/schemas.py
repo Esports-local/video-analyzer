@@ -27,7 +27,7 @@ class DramaContext(BaseModel):
 
     tmdb_query: str | None = None     # 작품 이름 (TMDB 검색어). header 단계에 필요
     episode: int | None = None        # 회차
-    cut_fixes: list[dict] = []        # 사람이 고친 컷 (vlm · highlights 단계: 컷 설명 · 추천 장면 경계 · analyzer.json 장면)
+    cut_fixes: list[dict] | None = None  # 사람이 고친 컷 (vlm · highlights 단계). 안 주면(null) 지난번 고친 컷 그대로, [] 면 고친 컷 없음
 
 
 class JobBase(BaseModel):

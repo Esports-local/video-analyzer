@@ -87,13 +87,15 @@ class RunTest(unittest.TestCase):
                  mock.patch.object(characters, "frame_size", return_value=(1920, 1080)), \
                  mock.patch.object(characters.media, "iter_frames", frames_iter), \
                  mock.patch.object(characters, "photo_embedding", side_effect=lambda app, url: photos[url]) as dl, \
-                 mock.patch.object(characters, "crop_thumb", return_value="data:image/jpeg;base64,xx"), \
+                 mock.patch.object(characters, "crop_thumb", return_value="data:image/jpeg;base64,eHg="), \
                  mock.patch.object(characters.time, "sleep"):
                 params = {"sample_fps": 1.0, "cast": cast, "photo_cache": str(work / "shared" / "cast_photos.json")}
                 path = characters.run(Path("v.mp4"), work, params)
                 out = json.loads(path.read_text())
                 again = json.loads(characters.run(Path("v.mp4"), work, params).read_text())  # 다른 회차처럼 같은 캐시로 한 번 더
             cache = json.loads((work / "shared" / "cast_photos.json").read_text())
+            best = (work / "faces" / "F1" / "best.jpg").read_bytes()  # 썸네일은 파일로 (DB 에 이미지를 넣지 않는다)
+            sample_files = sorted(p.name for p in (work / "faces" / "F1").glob("*.jpg"))
 
         r = out["result"]
         self.assertEqual(r["cast"], {"given": 2, "embedded": 1, "downloaded": 2})
@@ -102,7 +104,10 @@ class RunTest(unittest.TestCase):
         self.assertEqual(dl.call_count, 2)
         f1, f2 = r["faces"]
         self.assertEqual((f1["id"], f1["count"], f1["segment_ids"], f1["scene_count"]), ("F1", 4, [1, 2], 2))
-        self.assertEqual((f1["tmdb_person_id"], f1["best_time_sec"], f1["thumb_url"]), (10, 2.0, "data:image/jpeg;base64,xx"))
+        self.assertEqual((f1["tmdb_person_id"], f1["best_time_sec"], f1["thumb_path"], f1["thumb_url"]), (10, 2.0, "faces/F1/best.jpg", None))
+        self.assertEqual(best, b"xx")
+        self.assertEqual([s["thumb_path"] for s in f1["samples"]], ["faces/F1/2.0.jpg", "faces/F1/4.0.jpg"])  # 장면마다 검출 점수가 가장 높은 한 장
+        self.assertEqual(sample_files, ["2.0.jpg", "4.0.jpg", "best.jpg"])
         self.assertEqual((f2["id"], f2["count"], f2["segment_ids"], f2["tmdb_person_id"]), ("F2", 3, [2], None))
         self.assertEqual(f1["times"], [0.0, 1.0, 2.0, 4.0])  # 얼굴이 나온 시각 (말한 사람 정할 때 씀)
         self.assertEqual(out["params"]["cast_count"], 2)

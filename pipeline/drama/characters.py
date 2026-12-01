@@ -22,6 +22,7 @@ import base64
 import json
 import logging
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -100,6 +101,7 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
 
     cache_path = Path(p["photo_cache"]) if p["photo_cache"] else work_dir.parent / "_cache" / "cast_photos.json"
     cast_ids, cast_emb, cast_info = cast_embeddings(app, p["cast"], cache_path, p["photo_interval_sec"])
+    shutil.rmtree(work_dir / "faces", ignore_errors=True)  # 예전 확인용 썸네일 파일 (다시 돌리면 새로 쓴다)
     people = merge_by_person(
         [(groups[label], *match(centroid(emb[groups[label]]), cast_ids, cast_emb, p["min_match"])) for label in sorted(groups)])
     faces = []
@@ -109,10 +111,10 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
         faces.append(CharacterFace(
             id=f"F{n}", count=len(idx), segment_ids=sorted({found[i][0] for i in idx}),
             scene_count=len({found[i][0] for i in idx}), best_time_sec=t, best_bbox=tuple(round(v, 4) for v in bbox),
-            thumb_url=thumbs[best], tmdb_person_id=person,
+            thumb_path=write_jpeg(work_dir, f"faces/F{n}/best.jpg", thumbs[best]), tmdb_person_id=person,
             score=None if score is None else round(score, 3), clusters=clusters,
             times=sorted({found[i][1] for i in idx}),
-            samples=face_samples(idx, found, small, p["max_samples"])))
+            samples=face_samples(idx, found, small, p["max_samples"], work_dir, f"F{n}")))
     log.info("characters: 등장인물 %d명, 배우 맞춤 %d명", len(faces), sum(1 for f in faces if f.tmdb_person_id))
     result = CharactersResult(sample_fps=p["sample_fps"], detections=len(found), faces=faces, cast=cast_info)
     return save_stage(work_dir, "characters", result, {k: v for k, v in p.items() if k != "cast"} | {"cast_count": len(p["cast"])})
@@ -274,18 +276,40 @@ def photo_embedding(app, url: str) -> list[float] | None:
     return [round(float(v), 6) for v in big.normed_embedding]
 
 
-def face_samples(idx: list[int], found: list[tuple], small: list[str | None], limit: int) -> list[FaceSample]:
+def face_samples(idx: list[int], found: list[tuple], small: list[str | None], limit: int,
+                 work_dir: Path | None = None, label: str = "F") -> list[FaceSample]:
     """한 사람으로 묶인 얼굴에서 장면(segment)마다 검출 점수가 가장 높은 한 장 → 얼굴 연결 확인용.
-    장면이 limit 보다 많으면 시간순으로 고르게 고른다."""
+    장면이 limit 보다 많으면 시간순으로 고르게 고른다.
+    work_dir 를 주면 썸네일을 파일 outputs/<영상>/faces/<label>/<시각>.jpg 로 쓰고 thumb_path 에 그 상대 경로를 둔다
+    (api 가 MinIO 에 올려 URL 로 준다. analyzer.json · DB 에 이미지를 글자로 넣지 않는다, 12-01)."""
     best: dict[int, int] = {}
     for i in idx:
         sid = found[i][0]
         if sid not in best or found[i][3] > found[best[sid]][3]:
             best[sid] = i
     picks = sorted(best.values(), key=lambda i: found[i][1])
-    if len(picks) > limit:
+    if limit < 2:  # 1장이면 가운데 하나, 0 이하면 없음 (고르게 고르는 식은 limit - 1 로 나눈다)
+        picks = [picks[len(picks) // 2]] if limit == 1 and picks else []
+    elif len(picks) > limit:
         picks = [picks[round(k * (len(picks) - 1) / (limit - 1))] for k in range(limit)]
-    return [FaceSample(t=found[i][1], segment_id=found[i][0], thumb_url=small[i]) for i in picks]
+    if work_dir is None:
+        return [FaceSample(t=found[i][1], segment_id=found[i][0], thumb_url=small[i]) for i in picks]
+    return [FaceSample(t=found[i][1], segment_id=found[i][0],
+                       thumb_path=write_jpeg(work_dir, f"faces/{label}/{found[i][1]:.1f}.jpg", small[i])) for i in picks]
+
+
+def write_jpeg(work_dir: Path, rel: str, data_uri: str | None) -> str | None:
+    """crop_thumb 의 data URI → outputs/<영상>/<rel> jpg 파일. 쓴 상대 경로 (못 쓰면 None)."""
+    try:
+        data = base64.b64decode(data_uri.split(",", 1)[1], validate=True) if data_uri and "," in data_uri else None
+    except ValueError:
+        data = None
+    if not data:
+        return None
+    path = work_dir / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return rel
 
 
 def crop_thumb(frame: np.ndarray, bbox: tuple, px: int, pad: float = 0.25) -> str | None:

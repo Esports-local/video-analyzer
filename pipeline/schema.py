@@ -120,7 +120,8 @@ class FaceSample(BaseModel):
 
     t: float
     segment_id: int
-    thumb_url: str | None = None     # 작은 썸네일 data URI (sample_px)
+    thumb_url: str | None = None     # (예전) 작은 썸네일 data URI. 12-01 부터는 thumb_path
+    thumb_path: str | None = None    # 썸네일 파일 outputs/<영상>/ 기준 상대 경로 (faces/F2/99.0.jpg)
 
 
 class CharacterFace(BaseModel):
@@ -132,7 +133,8 @@ class CharacterFace(BaseModel):
     segment_ids: list[int]
     best_time_sec: float             # 대표 얼굴(검출 점수 가장 높은)이 나온 시각
     best_bbox: tuple[float, float, float, float]  # 그 프레임에서의 위치 x1, y1, x2, y2 (0~1)
-    thumb_url: str | None = None     # 대표 얼굴 썸네일 (data:image/jpeg;base64, 파일 서버가 없어 결과에 넣음)
+    thumb_url: str | None = None     # (예전) 대표 얼굴 썸네일 data URI. 12-01 부터는 thumb_path
+    thumb_path: str | None = None    # 대표 얼굴 썸네일 파일 outputs/<영상>/ 기준 (faces/F2/best.jpg)
     tmdb_person_id: int | None = None  # 맞춘 배우 (설정 cast 가 있고 score 가 min_match 이상일 때)
     score: float | None = None       # 가장 닮은 배우 사진과의 코사인 유사도 (ArcFace, 같은 사람이면 보통 0.3~0.6)
     clusters: int = 1                # 합친 군집 수 (같은 배우로 맞춘 군집은 한 사람으로 합친다)

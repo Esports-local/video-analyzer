@@ -8,10 +8,12 @@
 header.show       작품 {tmdb_id, name, episode, query, genres, overview, episode_title, episode_overview}
                   (드라마 header 단계 결과 work/header.json, 모르면 {}. genres 부터는 3.4.0, vlm 단계가 작품 정보로 쓴다)
 header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order, photo_url}] (한국어 이름 표 적용, header 단계)
-header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role, score, scene_count, thumb_url}].
+header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role, score, scene_count, thumb_path}].
+                  thumb_path: 대표 얼굴 jpg (outputs/<영상>/faces/F#/best.jpg, api 가 MinIO 에 올림). 옛 결과는 thumb_url(data URI)
                   배우를 맞춘 사람만 (못 맞춘 얼굴 = 단역은 넣지 않고 원본은 work/characters.json).
                   id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id.
-                  samples (3.4.0): 장면마다 그 사람으로 묶인 얼굴 한 장 [{t, cut_id?, thumb_url}] (얼굴 연결 확인용)
+                  samples (3.4.0): 장면마다 그 사람으로 묶인 얼굴 한 장 [{t, cut_id, thumb_path}] (얼굴 연결 확인용).
+                  thumb_path 는 outputs/<영상>/ 기준 jpg 파일 (api 가 MinIO faces/ 에 올려 URL 로 준다). 옛 결과는 thumb_url(data URI)
 header.stages      결과가 있고 실패하지 않은 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간, 3.1.0)
 header.stages_failed 결과에 error 가 있는 단계 [{stage, error}] (TMDB·LLM 못 씀 등, 3.3.0)
 header.transitions segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black, before, after}] (컷 검수는 이 id 로, 3.1.0.
@@ -28,9 +30,10 @@ line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixe
              speaker(말한 인물 id 또는 null) · speaker_score(0~1 또는 null) · speaker_source(face · voice · both 또는 null)
              on_screen(대사가 나오는 동안 화면에 있던 인물 id. characters 결과에 얼굴 등장 시각 times 가 있을 때만.
              얼굴 검사가 sample_fps 간격이라 대사 앞뒤로 검사 간격의 절반씩 넓혀 본다)
-장면은 segments 단계의 컷이다. 사람이 고친 컷(cut_fixes, ui 컷 검수 → api 9번 → highlights 단계 설정)이 있으면
-그것을 적용한 컷이다 (pipeline/game/cut_fixes.py, LoL 의 context 단계와 같은 방식). 적용한 컷은 work/highlights.json 의
-params.cut_fixes 에서 읽어 analyzer.json 을 다시 만들 때도 같다. header.transitions 는 원래 전환 그대로 (컷 검수가 이 id 로 저장).
+장면은 segments 단계의 컷이다. 사람이 고친 컷(cut_fixes, ui 컷 검수 → api 9번 → vlm · highlights 단계 설정)이 있으면
+그것을 적용한 컷이다 (pipeline/game/cut_fixes.py, LoL 의 context 단계와 같은 방식). 고친 컷은 받은 단계가 work/cut_fixes.json
+한 곳에 두고(save_cut_fixes), vlm · highlights · analyzer.json 이 모두 거기서 읽는다 (12-01: 전에는 highlights 결과에만 두어
+vlm 만 돌리면 analyzer.json 과 컷이 어긋났다). header.transitions 는 원래 전환 그대로 (컷 검수가 이 id 로 저장).
 고친 컷이면 장면에 나온 인물은 얼굴이 잡힌 시각(times)으로 정한다 (characters 의 segment_ids 는 원래 구간 번호라서). 대사는 시작 시각이 든 장면에, 장면 사이(전환 구간)면 바로 앞 장면, 첫 장면 앞이면 첫 장면에 넣는다.
 말한 사람(speaker), 1차 화면 기준 (speaker_source face): 대사 중 화면에 맞춘 인물이 한 명뿐이고 단역(못 맞춘 얼굴)도
 없으면 그 사람. speaker_score 는 대사 시간 동안 그 사람 얼굴이 보인 비율 (검사 횟수 기준, 0~1).
@@ -89,7 +92,7 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
     Args:
         work_dir: 회차 작업 디렉터리 (work/ 아래 단계 결과).
         meta: {show, cast}. 안 주면 work/header.json (드라마 header 단계 결과).
-        cut_fixes: 사람이 고친 컷. 안 주면 지난 highlights 단계에 쓴 것 (work/highlights.json params.cut_fixes).
+        cut_fixes: 사람이 고친 컷. 안 주면 work/cut_fixes.json (saved_cut_fixes).
     """
     work = work_dir / "work"
     if meta is None:
@@ -120,7 +123,8 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
     characters = [{"id": char_id(f["tmdb_person_id"]), "tmdb_person_id": f["tmdb_person_id"],
                    "actor": by_person.get(f["tmdb_person_id"], {}).get("actor"),
                    "role": by_person.get(f["tmdb_person_id"], {}).get("role"),
-                   **{k: f.get(k) for k in ("score", "scene_count", "thumb_url")}} for f in faces]
+                   **{k: f.get(k) for k in ("score", "scene_count")},
+                   **({"thumb_path": f["thumb_path"]} if f.get("thumb_path") else {"thumb_url": f.get("thumb_url")})} for f in faces]
 
     kinds = {t["id"]: t.get("kind") for t in cut_src.get("transitions") or []}
     # vlm 은 컷 시각으로 붙인다 (컷 번호는 고친 컷이면 바뀐다). 시각이 다르면(vlm 뒤에 컷을 고침) 붙이지 않는다
@@ -134,10 +138,14 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
              "children": []} for s in segments]
     by_segment = {s["id"]: c for s, c in zip(segments, cuts)}
     for f in faces:  # 얼굴 수가 많은 사람 순으로 장면에 넣는다
-        if fixed:  # 구간 번호가 바뀌었으므로 얼굴이 잡힌 시각으로
+        # 얼굴이 잡힌 시각(times)이 있으면 늘 시각으로 정한다: 고친 컷이든 아니든 같은 방식이어야
+        # 컷 하나를 고쳤을 때 다른 컷의 인물이 바뀌지 않는다 (vlm 은 인물 이름이 바뀐 컷을 다시 묻는다)
+        if f.get("times"):
             for c in cuts:
                 if _hits(f, c["fields"]["from_sec"], c["fields"]["to_sec"] - 1e-6):
                     c["fields"]["characters"].append(char_id(f["tmdb_person_id"]))
+            continue
+        if fixed:  # 시각이 없는 옛 결과: 구간 번호가 바뀌었으므로 붙이지 않는다
             continue
         for sid in f.get("segment_ids") or []:
             if sid in by_segment:
@@ -145,11 +153,14 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
 
     for ln in sorted(asr.get("lines", []), key=lambda x: x["start_sec"]):
         node = _line(ln, faces, extras, fps)
-        if ln["id"] in subs:  # 한국어가 아닌 대사의 화면 한국어 자막 (subtitles 단계)
-            node["fields"].update(subtitle=subs[ln["id"]]["text"], subtitle_score=subs[ln["id"]]["score"])
+        sub = subs.get(ln["id"])  # 한국어가 아닌 대사의 화면 한국어 자막 (subtitles 단계)
+        # 읽은 시각이 이 대사 안일 때만 (asr 을 다시 돌리면 대사 번호가 새로 매겨져 예전 자막이 다른 대사를 가리킬 수 있다)
+        if sub and sub.get("t") is not None and ln["start_sec"] - 0.05 <= sub["t"] <= ln["end_sec"] + 0.05:
+            node["fields"].update(subtitle=sub["text"], subtitle_score=sub["score"])
         _cut_at(cuts, ln["start_sec"])["children"].append(node)
     for ch, f in zip(characters, faces):  # 얼굴 연결 확인용: 장면마다 한 장
-        ch["samples"] = [{"t": s["t"], "cut_id": _cut_at(cuts, s["t"])["id"], "thumb_url": s.get("thumb_url")}
+        ch["samples"] = [{"t": s["t"], "cut_id": _cut_at(cuts, s["t"])["id"],
+                          **({"thumb_path": s["thumb_path"]} if s.get("thumb_path") else {"thumb_url": s.get("thumb_url")})}
                          for s in f.get("samples") or []]
 
     return {
@@ -178,13 +189,22 @@ def _load_result(work: Path, stage: str) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8")).get("result") if path.exists() else None
 
 
+def save_cut_fixes(work_dir: Path, fixes: list[dict]) -> None:
+    """사람이 고친 컷을 work/cut_fixes.json 에 둔다 (고친 컷을 받은 vlm · highlights 단계가 부른다)."""
+    path = work_dir / "work" / "cut_fixes.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(fixes, ensure_ascii=False), encoding="utf-8")
+
+
 def saved_cut_fixes(work: Path) -> list[dict]:
-    """지난 highlights 단계에 쓴 사람이 고친 컷 (work/highlights.json params.cut_fixes, 없으면 []).
-    highlights 결과가 실패(error)여도 설정은 남아 있으므로 파일을 직접 읽는다."""
-    path = work / "highlights.json"
-    if not path.exists():
+    """지금 쓰는 사람이 고친 컷: work/cut_fixes.json. 없으면 예전 결과처럼 work/highlights.json params.cut_fixes, 그것도 없으면 []."""
+    path = work / "cut_fixes.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8")) or []
+    old = work / "highlights.json"
+    if not old.exists():
         return []
-    return (json.loads(path.read_text(encoding="utf-8")).get("params") or {}).get("cut_fixes") or []
+    return (json.loads(old.read_text(encoding="utf-8")).get("params") or {}).get("cut_fixes") or []
 
 
 def _cut_at(cuts: list[dict], t: float) -> dict:

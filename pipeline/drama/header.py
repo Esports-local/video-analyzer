@@ -104,8 +104,12 @@ class Tmdb:
         return {"tmdb_id": hits[0]["id"], "name": hits[0].get("name")} if hits else None
 
     def about(self, show_id: int) -> dict:
-        """작품 줄거리·장르 {overview, genres} (없으면 빈 값)."""
-        d = self.get(f"/tv/{show_id}")
+        """작품 줄거리·장르 {overview, genres}. 못 받으면 빈 값 (vlm 작품 정보일 뿐이라 출연진까지 실패시키지 않는다)."""
+        try:
+            d = self.get(f"/tv/{show_id}")
+        except TmdbError as e:
+            log.info("[header] 작품 줄거리를 못 받음: %s", e)
+            return {"overview": None, "genres": []}
         return {"overview": (d.get("overview") or "").strip() or None, "genres": [g["name"] for g in d.get("genres") or []]}
 
     def episode(self, show_id: int, season: int, number: int) -> dict:

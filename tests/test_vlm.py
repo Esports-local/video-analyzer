@@ -24,6 +24,54 @@ class FakeGemini:
 
 
 class VlmTest(unittest.TestCase):
+    def _run(self, root, gem, **params):
+        with mock.patch.object(vlm, "_jpeg", return_value={"inlineData": {"mimeType": "image/jpeg", "data": "x"}}), \
+             mock.patch.object(vlm, "_frame_size", return_value=(448, 252)):
+            return json.loads(vlm.run(Path("ep1.mp4"), root, {"chunk_size": 20, **params}, client=gem).read_text())["result"]
+
+    def test_broken_answer_is_asked_again(self):
+        """읽지 못한 응답은 답으로 두지 않는다 → 다음 실행에서 다시 묻는다."""
+        class Broken(FakeGemini):
+            def generate_json_parts(self, system, parts, schema, **kw):
+                self.calls += 1
+                return '{"cuts": [{"cut_id"', {}  # 잘린 응답
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            bad = Broken()
+            first = self._run(root, bad)
+            self.assertIn("실패", first["error"])
+            good = FakeGemini()
+            second = self._run(root, good)
+        self.assertEqual(good.calls, 2)  # 다시 물음 (가짜는 첫 묶음의 마지막 컷을 빠뜨려 그 컷만 한 번 더)
+        self.assertEqual(second["cuts_described"], 3)
+
+    def test_only_changed_cuts_are_asked_again(self):
+        """컷 단위로 다시 쓴다: 전환을 하나 더하면 나뉜 두 컷만 다시 묻는다 (컷 번호가 밀려도 나머지는 지난 답)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "ep1"
+            make(root)
+            self._run(root, FakeGemini())
+            gem = FakeGemini()
+            stage(root / "work", "segments", {
+                "transitions": [{"id": 1, "kind": "cut", "start_sec": 10.0, "end_sec": 10.0},
+                                {"id": 2, "kind": "dissolve", "start_sec": 19.5, "end_sec": 20.0}],
+                "segments": [{"id": 1, "start_sec": 0, "end_sec": 10, "transition_in": None, "transition_out": 1},
+                             {"id": 2, "start_sec": 10, "end_sec": 19.5, "transition_in": 1, "transition_out": 2},
+                             {"id": 3, "start_sec": 20, "end_sec": 30, "transition_in": 2, "transition_out": None}]})
+            chars = json.loads((root / "work" / "characters.json").read_text())
+            chars["result"]["faces"][1]["times"] = [5.0, 27.0]  # 실제 결과처럼 얼굴 시각이 있음
+            (root / "work" / "characters.json").write_text(json.dumps(chars))
+            self._run(root, FakeGemini())  # 기준 (컷 3개)
+            fixes = [{"transition_id": None, "start_sec": 25.0, "end_sec": 25.0, "kind": "cut"}]  # 마지막 컷 가운데에 전환 추가
+            out = self._run(root, gem, cut_fixes=fixes)
+            self.assertEqual(out["usage"]["reused"], 2)       # 앞 두 컷은 지난 답
+            self.assertEqual(len(out["cuts"]), 4)              # 20~25 · 25~30 두 컷만 새로 물음
+            self.assertEqual(json.loads((root / "work" / "cut_fixes.json").read_text()), fixes)  # 한 곳에 저장
+            again = FakeGemini()
+            self._run(root, again)  # 고친 컷 그대로 다시: 묻지 않음
+            self.assertEqual(again.calls, 0)
+
     def test_frame_times(self):
         cut = lambda a, b: {"fields": {"from_sec": a, "to_sec": b}}
         p = vlm.DEFAULT_PARAMS
