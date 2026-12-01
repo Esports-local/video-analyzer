@@ -29,7 +29,7 @@ import numpy as np
 
 from pipeline import media
 from pipeline.io import load_stage, save_stage
-from pipeline.schema import CharacterFace, CharactersResult, Segment, SegmentsResult
+from pipeline.schema import CharacterFace, CharactersResult, FaceSample, Segment, SegmentsResult
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,8 @@ DEFAULT_PARAMS = {
     "cast": [],                  # 배우 사진 [{tmdb_person_id, photo_url}]. 비우면 work/header.json(드라마 header 단계)의 출연진
     "min_match": 0.4,            # 배우 사진과 이 이상 닮아야 tmdb_person_id 를 붙인다 (1화: 맞춘 얼굴 0.43~0.70, 못 맞춘 얼굴 0.26 이하)
     "thumb_px": 128,             # 썸네일 높이
+    "sample_px": 80,             # 얼굴 연결 확인용 썸네일 높이 (장면마다 한 장, analyzer.json 에 들어가므로 작게)
+    "max_samples": 60,           # 한 사람의 확인용 썸네일 최대 수 (장면이 더 많으면 고르게 고름)
     "photo_interval_sec": 1.0,   # 배우 사진 받는 간격 (외부 요청은 1초에 한 번)
     "photo_cache": None,         # 배우 사진 임베딩 캐시 파일. None 이면 <work_dir 의 상위>/_cache/cast_photos.json (회차끼리 같이 씀)
 }
@@ -70,7 +72,7 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     app = load_model(p["det_size"])
     w, h = frame_size(video, p["frame_height"])
 
-    found, embeddings, thumbs = [], [], []  # found: (segment_id, 시각, bbox 0~1, det_score), thumbs: 그 프레임에서 자른 썸네일
+    found, embeddings, thumbs, small = [], [], [], []  # found: (segment_id, 시각, bbox 0~1, det_score), thumbs·small: 그 프레임에서 자른 썸네일
     t0 = time.monotonic()
     for i, frame in enumerate(media.iter_frames(video, w, h, p["sample_fps"])):
         t = media.START_SEC + i / p["sample_fps"]
@@ -86,6 +88,7 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
             embeddings.append(face.normed_embedding.astype(np.float32))
             # 썸네일은 검출한 바로 그 프레임에서 자른다 (나중에 시각으로 다시 읽으면 fps 필터 시각과 어긋나 움직이는 장면에서 빗나감)
             thumbs.append(crop_thumb(frame, bbox, p["thumb_px"]))
+            small.append(crop_thumb(frame, bbox, p["sample_px"]))
     log.info("characters: 얼굴 %d개 (%.0f초)", len(found), time.monotonic() - t0)
 
     emb = np.stack(embeddings) if embeddings else np.zeros((0, 512), np.float32)
@@ -108,7 +111,8 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
             scene_count=len({found[i][0] for i in idx}), best_time_sec=t, best_bbox=tuple(round(v, 4) for v in bbox),
             thumb_url=thumbs[best], tmdb_person_id=person,
             score=None if score is None else round(score, 3), clusters=clusters,
-            times=sorted({found[i][1] for i in idx})))
+            times=sorted({found[i][1] for i in idx}),
+            samples=face_samples(idx, found, small, p["max_samples"])))
     log.info("characters: 등장인물 %d명, 배우 맞춤 %d명", len(faces), sum(1 for f in faces if f.tmdb_person_id))
     result = CharactersResult(sample_fps=p["sample_fps"], detections=len(found), faces=faces, cast=cast_info)
     return save_stage(work_dir, "characters", result, {k: v for k, v in p.items() if k != "cast"} | {"cast_count": len(p["cast"])})
@@ -268,6 +272,20 @@ def photo_embedding(app, url: str) -> list[float] | None:
         return None
     big = max(faces, key=lambda f: (f.bbox[2] - f.bbox[0]) * (f.bbox[3] - f.bbox[1]))
     return [round(float(v), 6) for v in big.normed_embedding]
+
+
+def face_samples(idx: list[int], found: list[tuple], small: list[str | None], limit: int) -> list[FaceSample]:
+    """한 사람으로 묶인 얼굴에서 장면(segment)마다 검출 점수가 가장 높은 한 장 → 얼굴 연결 확인용.
+    장면이 limit 보다 많으면 시간순으로 고르게 고른다."""
+    best: dict[int, int] = {}
+    for i in idx:
+        sid = found[i][0]
+        if sid not in best or found[i][3] > found[best[sid]][3]:
+            best[sid] = i
+    picks = sorted(best.values(), key=lambda i: found[i][1])
+    if len(picks) > limit:
+        picks = [picks[round(k * (len(picks) - 1) / (limit - 1))] for k in range(limit)]
+    return [FaceSample(t=found[i][1], segment_id=found[i][0], thumb_url=small[i]) for i in picks]
 
 
 def crop_thumb(frame: np.ndarray, bbox: tuple, px: int, pad: float = 0.25) -> str | None:

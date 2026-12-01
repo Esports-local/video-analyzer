@@ -32,7 +32,9 @@ STAGES = [
     "segments",    # 화면 종류 (live · replay · postgame · break) 구간 + 경기 구간. 2초마다 정해진 자리 글자 OCR
     "roi_ocr",     # 중계 화면 고정 영역(선수·팀·KDA·골드·시간) OCR -> 값이 이어진 구간
     "asr",         # faster-whisper (내장 Silero VAD, word timestamps) -> 해설 대사 줄
+    "subtitles",   # 드라마: 한국어가 아닌 대사의 화면 한국어 자막 읽기 (RapidOCR PP-OCRv5 한국어). asr 뒤
     "characters",  # 드라마: 얼굴 찾기·묶기(InsightFace) + TMDB 배우 사진 맞추기. segments 뒤
+    "vlm",         # 드라마: 컷마다 화면 설명 (Gemini 이미지, 행동·분위기·강도). characters 뒤
     "highlights",  # 드라마: LLM 이 대사를 읽고 추천 장면(대사 범위)·제목·순위를 고름. asr·characters 뒤
     "timeline",    # 화면 숫자(팀 킬·타워·오브젝트) 변화 → 경기 이벤트 (숏폼 기준점), LLM 없음
     "context",     # 바디: 영상 기준 경기 데이터 (시계·구간 종류·이벤트 태그·초 단위 신호), LLM 없음
@@ -47,6 +49,8 @@ IMPLEMENTED = {
     "roi_ocr": "pipeline.screen.roi_ocr",
     "asr": "pipeline.audio.asr",
     "characters": "pipeline.drama.characters",
+    "subtitles": "pipeline.drama.subtitles",
+    "vlm": "pipeline.drama.vlm",
     "highlights": "pipeline.drama.highlights",
     "timeline": "pipeline.game.timeline",
     "context": "pipeline.game.context",

@@ -113,7 +113,8 @@ def build_input(data: dict) -> dict:
         for ln in cut.get("children") or []:
             f = ln["fields"]
             lines.append({"id": int(ln["id"].split("-")[-1]), "t": round(f["from_sec"], 1),
-                          "d": round(f["to_sec"] - f["from_sec"], 1), "speaker": roles.get(f.get("speaker")), "text": f["text"]})
+                          "d": round(f["to_sec"] - f["from_sec"], 1), "speaker": roles.get(f.get("speaker")),
+                          "text": f.get("subtitle") or f["text"]})  # 일본어 등은 화면 한국어 자막
     show = h.get("show") or {}
     return {"show": {"name": show.get("name"), "episode": show.get("episode")},
             "characters": [{"role": c.get("role"), "actor": c.get("actor")} for c in h.get("characters") or []],

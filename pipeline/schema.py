@@ -115,6 +115,14 @@ class SegmentsResult(BaseModel):
 
 # ---------------------------------------------------------------- characters (드라마 등장인물, pipeline/drama/characters.py)
 
+class FaceSample(BaseModel):
+    """얼굴 연결 확인용 한 장 (장면마다 검출 점수가 가장 높은 얼굴)."""
+
+    t: float
+    segment_id: int
+    thumb_url: str | None = None     # 작은 썸네일 data URI (sample_px)
+
+
 class CharacterFace(BaseModel):
     """영상 안의 한 사람 (F1, F2 …: 배우를 맞춘 사람 먼저 얼굴 수 많은 순, 못 맞춘 군집은 그 뒤). 라벨은 영상마다 새로 붙는다."""
 
@@ -129,6 +137,7 @@ class CharacterFace(BaseModel):
     score: float | None = None       # 가장 닮은 배우 사진과의 코사인 유사도 (ArcFace, 같은 사람이면 보통 0.3~0.6)
     clusters: int = 1                # 합친 군집 수 (같은 배우로 맞춘 군집은 한 사람으로 합친다)
     times: list[float] = []          # 얼굴이 나온 시각 (sample_fps 간격, 겹침 없이 정렬)
+    samples: list[FaceSample] = []   # 얼굴 연결 확인용: 장면마다 한 장 (max_samples 까지)
 
 
 class CharactersResult(BaseModel):
@@ -234,7 +243,7 @@ class DramaCastMember(BaseModel):
 class DramaHeaderResult(BaseModel):
     """드라마 회차의 헤더 (pipeline/drama/header.py). TMDB 를 못 쓰면 error 만 채운다."""
 
-    show: dict = {}                  # {query, episode, tmdb_id?, name?}
+    show: dict = {}                  # {query, episode, tmdb_id?, name?, overview?, genres?, episode_title?, episode_overview?}
     cast: list[DramaCastMember] = []
     error: str | None = None
 
@@ -255,6 +264,47 @@ class DramaHighlight(BaseModel):
     reason: str = ""
     source: str = "llm"              # llm · llm+fixed (코드가 제목·구간을 고침)
     warnings: list[str] = []
+
+
+class SubtitleLine(BaseModel):
+    """한국어가 아닌 대사 하나의 화면 한국어 자막 (subtitles 단계). 못 읽으면 text 가 None."""
+
+    line_id: int
+    text: str | None = None
+    score: float | None = None       # OCR 평균 점수 0~1
+    t: float | None = None           # 읽은 프레임 시각
+
+
+class SubtitlesResult(BaseModel):
+    lines: list[SubtitleLine] = []
+    read: int = 0                    # 자막을 읽은 대사 수
+
+
+class VlmCut(BaseModel):
+    """컷 하나의 화면 설명 (vlm 단계, Gemini). 못 받은 컷은 desc 가 None."""
+
+    cut_id: str
+    from_sec: float
+    to_sec: float
+    desc: str | None = None          # 보이는 일 한 줄 (40자 이내)
+    action: str = "none"             # talk fight chase embrace cry shock walk look none
+    emotion: str = "none"            # anger sad fear joy tension none
+    intensity: int = 0               # 0 평범 ~ 3 매우 강함
+    same_as_prev: bool = False       # 앞 컷과 같은 상황이 이어짐
+    frames_sec: list[float] = []     # 보낸 프레임 시각
+
+
+class VlmResult(BaseModel):
+    """드라마 vlm 단계: 컷마다 화면 설명. 자세한 호출 기록(응답 원문)은 work/vlm_llm.json."""
+
+    model: str | None = None
+    prompt_version: str | None = None
+    frame_every_sec: float | None = None
+    media_resolution: str | None = None
+    cuts_described: int = 0
+    usage: dict = {}                 # {calls, reused, input_tokens, output_tokens, thoughts_tokens, images}
+    error: str | None = None
+    cuts: list[VlmCut] = []
 
 
 class HighlightsResult(BaseModel):

@@ -1,7 +1,8 @@
 """Gemini REST 호출 (httpx). 키는 환경 변수 GEMINI_API_KEY (analyzer .env, compose 가 넘김).
 
 JSON 으로만 답하게 할 때는 generate_json(system, user, schema): generationConfig 에 응답 스키마를 지정해
-그 모양으로만 답하게 한다. 429/500/503 은 기다렸다 다시 보낸다.
+그 모양으로만 답하게 한다. 이미지를 같이 보낼 때는 generate_json_parts(system, parts, schema) (vlm 단계).
+429/500/503 은 기다렸다 다시 보낸다.
 """
 
 import json
@@ -48,6 +49,25 @@ class Gemini:
         d = self._post("generateContent", body)
         parts = (d.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
         text = "".join(x.get("text", "") for x in parts if not x.get("thought")).strip()
+        return text, d.get("usageMetadata", {})
+
+
+    def generate_json_parts(self, system: str, parts: list[dict], schema: dict, temperature: float = 0.2,
+                            media_resolution: str | None = "MEDIA_RESOLUTION_LOW",
+                            thinking_level: str | None = "low") -> tuple[str, dict]:
+        """글·이미지를 섞은 parts 로 JSON 응답 받기. parts: [{"text": ...} | {"inlineData": {"mimeType", "data"(base64)}}].
+        media_resolution: 이미지 한 장의 토큰 상한 (LOW 280 · MEDIUM 560 · HIGH 1120, 안 주면 모델 기본 HIGH).
+        thinking_level: Gemini 3 의 생각 수준 (생각 토큰도 출력 요금이라 low)."""
+        config = {"temperature": temperature, "responseMimeType": "application/json", "responseSchema": schema}
+        if media_resolution:
+            config["mediaResolution"] = media_resolution
+        if thinking_level:
+            config["thinkingConfig"] = {"thinkingLevel": thinking_level}
+        body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": parts}],
+                "generationConfig": config}
+        d = self._post("generateContent", body)
+        out = (d.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+        text = "".join(x.get("text", "") for x in out if not x.get("thought")).strip()
         return text, d.get("usageMetadata", {})
 
 

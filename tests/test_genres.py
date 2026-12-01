@@ -63,6 +63,8 @@ class DramaHeaderTest(unittest.TestCase):
     def test_run_with_korean_names(self):
         responses = {
             "/search/tv": {"results": [{"id": 9, "name": "작품"}]},
+            "/tv/9": {"overview": "줄거리", "genres": [{"id": 1, "name": "드라마"}]},
+            "/tv/9/season/1/episode/1": {"name": "1화 제목", "overview": "이번 회"},
             "/tv/9/aggregate_credits": {"cast": [
                 {"id": 1, "name": "Kim A", "roles": [{"character": "Hero"}], "profile_path": "/a.jpg", "order": 0},
                 {"id": 2, "name": "배우2", "roles": [{"character": "Friend"}], "profile_path": None, "order": 1}]},
@@ -82,7 +84,8 @@ class DramaHeaderTest(unittest.TestCase):
                 out = json.loads(drama_header.run(Path("ep1.mp4"), work, {"tmdb_query": "작품", "episode": 1}).read_text())
             self.assertEqual(characters.header_cast(work), [{"tmdb_person_id": 1, "photo_url": drama_header.PHOTO + "/a.jpg"}])
         r = out["result"]
-        self.assertEqual(r["show"], {"query": "작품", "episode": 1, "tmdb_id": 9, "name": "작품"})
+        self.assertEqual(r["show"], {"query": "작품", "episode": 1, "tmdb_id": 9, "name": "작품", "overview": "줄거리",
+                                     "genres": ["드라마"], "episode_title": "1화 제목", "episode_overview": "이번 회"})
         self.assertEqual([(c["actor"], c["role"]) for c in r["cast"]], [("김에이", "주인공"), ("배우2", "Friend")])
         self.assertIsNone(r["error"])
 

@@ -27,6 +27,22 @@ FaceAnalysis(name='buffalo_l', root='/opt/insightface', allowed_modules=['detect
        /opt/insightface/models/buffalo_l/2d106det.onnx \
        /opt/insightface/models/buffalo_l/genderage.onnx
 
+# 드라마 subtitles 단계: 한국어 글자 인식 모델 (PP-OCRv5 korean_mobile_rec, Apache-2.0, ONNX 변환본).
+# 받는 곳은 Hugging Face monkt/paddleocr-onnx 의 한 커밋으로 고정하고 sha256 으로 확인한다
+ENV RAPIDOCR_KOREAN_DIR=/opt/rapidocr-korean
+RUN python - <<'PY'
+import hashlib, os, urllib.request
+REV = "7b02d0a30a07ba2b92ad1ff5a8941ae2c633de65"
+FILES = {"rec.onnx": "322f140154c820fcb83c3d24cfe42c9ec70dd1a1834163306a7338136e4f1eaa",
+         "dict.txt": "a88071c68c01707489baa79ebe0405b7beb5cca229f4fc94cc3ef992328802d7"}
+os.makedirs("/opt/rapidocr-korean", exist_ok=True)
+for name, sha in FILES.items():
+    url = f"https://huggingface.co/monkt/paddleocr-onnx/resolve/{REV}/languages/korean/{name}"
+    data = urllib.request.urlopen(url, timeout=120).read()
+    assert hashlib.sha256(data).hexdigest() == sha, f"{name} sha256 다름"
+    open(f"/opt/rapidocr-korean/{name}", "wb").write(data)
+PY
+
 COPY . .
 
 EXPOSE 8001

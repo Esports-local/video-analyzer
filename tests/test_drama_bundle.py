@@ -41,14 +41,14 @@ class DramaBundleTest(unittest.TestCase):
             root = Path(tmp) / "ep1"
             make(root)
             d = bundle.build(root, META)
-        self.assertEqual(d["schema_version"], "3.3.0")
+        self.assertEqual(d["schema_version"], "3.4.0")
         h = d["header"]
         self.assertEqual((h["genre"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
         self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}])
         self.assertEqual(h["stages"], [{"stage": s, "elapsed_sec": None} for s in ("preprocess", "segments", "asr", "characters")])
         self.assertEqual([t["id"] for t in h["transitions"]], [1, 2])
         self.assertEqual(h["characters"], [{"id": "char-10", "tmdb_person_id": 10, "actor": "배우1", "role": "주인공",
-                                            "score": 0.6, "scene_count": 2, "thumb_url": "data:x"}])  # 못 맞춘 F1 은 빠짐
+                                            "score": 0.6, "scene_count": 2, "thumb_url": "data:x", "samples": []}])  # 못 맞춘 F1 은 빠짐
         self.assertEqual(set(h["segment_types"]), {"cut", "line"})
         cuts = d["segments"]
         self.assertEqual([c["id"] for c in cuts], ["cut-1", "cut-2", "cut-3"])

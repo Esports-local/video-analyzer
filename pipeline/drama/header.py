@@ -31,7 +31,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx 가 요청 주소�
 BASE = "https://api.themoviedb.org/3"
 PHOTO = "https://image.tmdb.org/t/p/w185"
 NAMES_KO = Path(__file__).resolve().parents[2] / "configs" / "drama" / "names_ko.json"
-DEFAULT_PARAMS = {"tmdb_query": None, "episode": None, "interval_sec": 1.0}
+DEFAULT_PARAMS = {"tmdb_query": None, "episode": None, "season": 1, "interval_sec": 1.0}
 
 
 def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
@@ -50,6 +50,9 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
             result = DramaHeaderResult(show=show, error=f"TMDB 에서 작품을 찾지 못함: {p['tmdb_query']}")
         else:
             show.update(found)
+            show.update(client.about(found["tmdb_id"]))  # 작품 줄거리·장르 (vlm 단계가 작품 정보로 쓴다)
+            if p["episode"]:
+                show.update(client.episode(found["tmdb_id"], p["season"], p["episode"]))
             cast = korean(found["tmdb_id"], client.cast_of(found["tmdb_id"]))
             result = DramaHeaderResult(show=show, cast=cast)
             log.info("[header] %s %s회: 출연진 %d명 (사진 %d명)", found["name"], p["episode"], len(cast),
@@ -99,6 +102,21 @@ class Tmdb:
         """드라마(TV) 검색 첫 결과 {tmdb_id, name}."""
         hits = self.get("/search/tv", query=query).get("results") or []
         return {"tmdb_id": hits[0]["id"], "name": hits[0].get("name")} if hits else None
+
+    def about(self, show_id: int) -> dict:
+        """작품 줄거리·장르 {overview, genres} (없으면 빈 값)."""
+        d = self.get(f"/tv/{show_id}")
+        return {"overview": (d.get("overview") or "").strip() or None, "genres": [g["name"] for g in d.get("genres") or []]}
+
+    def episode(self, show_id: int, season: int, number: int) -> dict:
+        """이번 회 제목·줄거리 {episode_title, episode_overview}. 회차가 없으면(404 등) 빈 값 (작품 정보는 그대로 씀)."""
+        try:
+            d = self.get(f"/tv/{show_id}/season/{season}/episode/{number}")
+        except TmdbError as e:
+            log.info("[header] %s시즌 %s회 정보를 못 받음: %s", season, number, e)
+            return {"episode_title": None, "episode_overview": None}
+        return {"episode_title": (d.get("name") or "").strip() or None,
+                "episode_overview": (d.get("overview") or "").strip() or None}
 
     def cast_of(self, show_id: int) -> list[DramaCastMember]:
         """출연진 전부 (전체 회차 기준, 출연 순서대로)."""

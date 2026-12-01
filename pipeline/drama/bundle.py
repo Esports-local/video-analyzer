@@ -1,24 +1,30 @@
-"""analyzer.json (드라마, schema_version "3.3.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
+"""analyzer.json (드라마, schema_version "3.4.0"): 헤더(작품·출연진·이 회차 등장인물)와 바디(장면 → 대사)로 나눈다.
 
-    {schema_version: "3.3.0",
-     header:   {video_id, genre: "drama", range, show, cast, characters, stages, transitions, highlights, segment_types},
+    {schema_version: "3.4.0",
+     header:   {video_id, genre: "drama", range, show, cast, characters, vision, stages, transitions, highlights, segment_types},
      segments: [cut{fields, children: [line{fields}]}]  시간순,
      created_at}
 
-header.show       작품 {tmdb_id, name, episode, query} (드라마 header 단계 결과 work/header.json, 모르면 {})
+header.show       작품 {tmdb_id, name, episode, query, genres, overview, episode_title, episode_overview}
+                  (드라마 header 단계 결과 work/header.json, 모르면 {}. genres 부터는 3.4.0, vlm 단계가 작품 정보로 쓴다)
 header.cast       TMDB 출연진 전부 [{tmdb_person_id, actor, role, order, photo_url}] (한국어 이름 표 적용, header 단계)
 header.characters 이 회차에 나온 인물 [{id, tmdb_person_id, actor, role, score, scene_count, thumb_url}].
                   배우를 맞춘 사람만 (못 맞춘 얼굴 = 단역은 넣지 않고 원본은 work/characters.json).
-                  id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id
+                  id 는 char-<TMDB 배우 id> 라 같은 배우는 회차가 달라도 같은 id.
+                  samples (3.4.0): 장면마다 그 사람으로 묶인 얼굴 한 장 [{t, cut_id?, thumb_url}] (얼굴 연결 확인용)
 header.stages      결과가 있고 실패하지 않은 단계 [{stage, elapsed_sec}] (run_log 의 걸린 시간, 3.1.0)
 header.stages_failed 결과에 error 가 있는 단계 [{stage, error}] (TMDB·LLM 못 씀 등, 3.3.0)
 header.transitions segments 단계 장면 전환 [{id, start_sec, end_sec, kind, black, before, after}] (컷 검수는 이 id 로, 3.1.0.
                    before·after 는 앞뒤 원래 구간 3.3.0)
+header.vision      컷 설명을 만든 설정·사용량 {model, prompt_version, frame_every_sec, media_resolution, cuts_described, usage, error}
+                   (vlm 단계, 없으면 null, 3.4.0)
 header.highlights  추천 장면 [{id, rank, start_sec, end_sec, duration_sec, line_ids, cuts, characters, title, titles, reason,
                    source, warnings}] 순위 순 (highlights 단계, LLM. 없거나 실패면 [], 3.2.0)
 
 cut.fields   from_sec · to_sec · transition_in(cut · dissolve · wipe, 영상 시작이면 null) · characters(이 장면에 나온 인물 id)
+             vision (3.4.0, vlm 단계): {desc, action, emotion, intensity, same_as_prev, frames_sec}. 컷 시각이 vlm 때와 다르면 null
 line.fields  from_sec · to_sec · text · language (교정했으면 raw · fixes)
+             subtitle · subtitle_score (3.4.0, 한국어가 아닌 대사의 화면 한국어 자막, 읽었을 때만)
              speaker(말한 인물 id 또는 null) · speaker_score(0~1 또는 null) · speaker_source(face · voice · both 또는 null)
              on_screen(대사가 나오는 동안 화면에 있던 인물 id. characters 결과에 얼굴 등장 시각 times 가 있을 때만.
              얼굴 검사가 sample_fps 간격이라 대사 앞뒤로 검사 간격의 절반씩 넓혀 본다)
@@ -38,7 +44,8 @@ from pathlib import Path
 from pipeline.bundle_parts import load as _load, stages_done, stages_failed, transitions
 from pipeline.genres import GENRES
 
-SCHEMA_VERSION = "3.3.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
+SHOW_KEYS = ("tmdb_id", "name", "episode", "query", "genres", "overview", "episode_title", "episode_overview")
+SCHEMA_VERSION = "3.4.0"  # analyzer.json 드라마 스키마 (semver, LoL 과 따로 관리)
 
 SEGMENT_TYPES = {
     "cut": {
@@ -47,6 +54,8 @@ SEGMENT_TYPES = {
             "from_sec": {"type": "float"}, "to_sec": {"type": "float"},
             "transition_in": {"type": "string", "description": "이 장면으로 들어온 전환 cut · dissolve · wipe (영상 시작이면 null)"},
             "characters": {"type": "list[string]", "description": "이 장면에 나온 인물 id (header.characters)"},
+            "vision": {"type": "object", "description": "화면 설명 (vlm 단계, Gemini): desc 한 줄 · action · emotion · "
+                                                       "intensity 0~3 · same_as_prev · frames_sec. 없으면 null"},
         },
         "allowed_children": {"line": None},
     },
@@ -61,6 +70,8 @@ SEGMENT_TYPES = {
             "speaker_score": {"type": "float", "description": "말한 사람 판단 확신 0~1, 모르면 null"},
             "speaker_source": {"type": "string", "description": "말한 사람을 정한 근거 face · voice · both, 모르면 null"},
             "on_screen": {"type": "list[string]", "description": "대사가 나오는 동안 화면에 있던 인물 id"},
+            "subtitle": {"type": "string", "description": "한국어가 아닌 대사의 화면 한국어 자막 (subtitles 단계 OCR, 3.4.0). 없으면 칸이 없음"},
+            "subtitle_score": {"type": "float", "description": "자막 OCR 점수 0~1"},
         },
         "allowed_children": {},
     },
@@ -83,10 +94,12 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
     work = work_dir / "work"
     if meta is None:
         h = _load(work, "header") or {}
-        meta = {"show": {k: v for k, v in (h.get("show") or {}).items() if k in ("tmdb_id", "name", "episode", "query")},
+        meta = {"show": {k: v for k, v in (h.get("show") or {}).items() if k in SHOW_KEYS},
                 "cast": h.get("cast") or []}
     pre, seg = _load(work, "preprocess") or {}, _load(work, "segments") or {}
     asr, chars = _load(work, "asr") or {}, _load(work, "characters") or {}
+    vlm = _load_result(work, "vlm")  # 실패(error)여도 설정·오류는 헤더에 남긴다
+    subs = {s["line_id"]: s for s in (_load(work, "subtitles") or {}).get("lines") or [] if s.get("text")}
     start = pre.get("range_start_sec") or 0.0
     if cut_fixes is None:
         cut_fixes = saved_cut_fixes(work)
@@ -110,10 +123,14 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
                    **{k: f.get(k) for k in ("score", "scene_count", "thumb_url")}} for f in faces]
 
     kinds = {t["id"]: t.get("kind") for t in cut_src.get("transitions") or []}
+    # vlm 은 컷 시각으로 붙인다 (컷 번호는 고친 컷이면 바뀐다). 시각이 다르면(vlm 뒤에 컷을 고침) 붙이지 않는다
+    seen = {_span_key(c["from_sec"], c["to_sec"]): {k: c.get(k) for k in VISION_KEYS}
+            for c in (vlm or {}).get("cuts") or []}
     segments = segments or [{"id": 1, "start_sec": start, "end_sec": end, "transition_in": None}]
     cuts = [{"id": f"cut-{s['id']}", "type": "cut",
              "fields": {"from_sec": s["start_sec"], "to_sec": s["end_sec"],
-                        "transition_in": kinds.get(s.get("transition_in")), "characters": []},
+                        "transition_in": kinds.get(s.get("transition_in")), "characters": [],
+                        "vision": seen.get(_span_key(s["start_sec"], s["end_sec"]))},
              "children": []} for s in segments]
     by_segment = {s["id"]: c for s, c in zip(segments, cuts)}
     for f in faces:  # 얼굴 수가 많은 사람 순으로 장면에 넣는다
@@ -127,18 +144,38 @@ def build(work_dir: Path, meta: dict | None = None, cut_fixes: list[dict] | None
                 by_segment[sid]["fields"]["characters"].append(char_id(f["tmdb_person_id"]))
 
     for ln in sorted(asr.get("lines", []), key=lambda x: x["start_sec"]):
-        _cut_at(cuts, ln["start_sec"])["children"].append(_line(ln, faces, extras, fps))
+        node = _line(ln, faces, extras, fps)
+        if ln["id"] in subs:  # 한국어가 아닌 대사의 화면 한국어 자막 (subtitles 단계)
+            node["fields"].update(subtitle=subs[ln["id"]]["text"], subtitle_score=subs[ln["id"]]["score"])
+        _cut_at(cuts, ln["start_sec"])["children"].append(node)
+    for ch, f in zip(characters, faces):  # 얼굴 연결 확인용: 장면마다 한 장
+        ch["samples"] = [{"t": s["t"], "cut_id": _cut_at(cuts, s["t"])["id"], "thumb_url": s.get("thumb_url")}
+                         for s in f.get("samples") or []]
 
     return {
         "schema_version": SCHEMA_VERSION,
         "header": {"video_id": work_dir.name, "genre": "drama", "range": {"from_sec": start, "to_sec": end},
                    "show": meta.get("show") or {}, "cast": cast, "characters": characters,
+                   "vision": {k: v for k, v in vlm.items() if k != "cuts"} if vlm else None,
                    "stages": stages_done(work, GENRES["drama"]["stages"]), "stages_failed": stages_failed(work, GENRES["drama"]["stages"]),
                    "transitions": transitions(seg),
                    "highlights": (_load(work, "highlights") or {}).get("candidates") or [], "segment_types": SEGMENT_TYPES},
         "segments": cuts,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+
+
+VISION_KEYS = ("desc", "action", "emotion", "intensity", "same_as_prev", "frames_sec")
+
+
+def _span_key(a: float, b: float) -> tuple[float, float]:
+    return round(float(a), 2), round(float(b), 2)
+
+
+def _load_result(work: Path, stage: str) -> dict | None:
+    """work/<stage>.json 의 result (error 가 있어도 돌려준다, 파일이 없으면 None)."""
+    path = work / f"{stage}.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("result") if path.exists() else None
 
 
 def saved_cut_fixes(work: Path) -> list[dict]:
