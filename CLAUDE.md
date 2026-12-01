@@ -56,7 +56,8 @@ docker run --rm -v "$PWD":/app -v ~/vod-data:/data video-analyzer python -m pipe
 현재 Dockerfile은 CPU용. GPU가 필요해지면 CUDA 베이스 이미지로 별도 작성.
 
 ## 모델
-TransNetV2(장면 전환, CPU) · RapidOCR(글자 인식, CPU: 화면 OCR · 화면 종류, 드라마 자막은 PP-OCRv5 한국어 모델) · faster-whisper(ASR, Silero VAD 내장) · InsightFace buffalo_l(드라마 얼굴 검출·인식, CPU, 비상업 연구용) · pyannote Community-1(화자 구분, 선택, HF_TOKEN)
+TransNetV2(장면 전환, CPU) · RapidOCR(글자 인식, CPU: 화면 OCR · 화면 종류, 드라마 자막은 PP-OCRv5 한국어 모델) · faster-whisper(ASR, Silero VAD 내장) · InsightFace buffalo_l(드라마 얼굴 검출·인식, CPU, 비상업 연구용) · pyannote.audio 4.1.1 `pyannote/speaker-diarization-community-1`(화자 구분, 시험 중. Hugging Face 약관 동의 + `.env` `HF_TOKEN`)
+- torch 는 **2.11.0+cpu** (12-01: pyannote 가 쓰는 torchaudio 는 torch 와 같은 버전이어야 하는데 2.14 용이 없어서 내림. 6분 예시 TransNetV2 컷 나누기 결과(전환 137개)가 2.14 와 완전히 같음을 확인)
 
 ## 규칙 요약
 - 시간은 초 단위 float, 단계 결과 JSON에는 `schema_version`
