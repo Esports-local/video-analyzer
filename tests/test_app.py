@@ -17,7 +17,7 @@ class AppTest(unittest.TestCase):
         body = self.client.get("/genres").json()
         self.assertEqual([g["key"] for g in body], ["lol", "drama"])
         self.assertEqual(body[0]["stages"], ["header", "preprocess", "segments", "roi_ocr", "asr", "timeline", "context", "shorts"])
-        self.assertEqual(body[1]["stages"], ["header", "preprocess", "segments", "asr", "subtitles", "characters", "vlm", "highlights"])
+        self.assertEqual(body[1]["stages"], ["header", "preprocess", "segments", "asr", "subtitles", "characters", "voice", "vlm", "highlights"])
 
     def test_health(self):
         res = self.client.get("/health")

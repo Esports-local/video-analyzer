@@ -34,6 +34,7 @@ STAGES = [
     "asr",         # faster-whisper (내장 Silero VAD, word timestamps) -> 해설 대사 줄
     "subtitles",   # 드라마: 한국어가 아닌 대사의 화면 한국어 자막 읽기 (RapidOCR PP-OCRv5 한국어). asr 뒤
     "characters",  # 드라마: 얼굴 찾기·묶기(InsightFace) + TMDB 배우 사진 맞추기. segments 뒤
+    "voice",       # 드라마: 대사마다 목소리 지문 → 런 끝에 한 번에 묶기 → 이름표(사람 > 얼굴 표)로 말한 사람 (pyannote, 로컬). characters 뒤
     "vlm",         # 드라마: 컷마다 화면 설명 (Gemini 이미지, 행동·분위기·강도). characters 뒤
     "highlights",  # 드라마: LLM 이 대사를 읽고 추천 장면(대사 범위)·제목·순위를 고름. asr·characters 뒤
     "timeline",    # 화면 숫자(팀 킬·타워·오브젝트) 변화 → 경기 이벤트 (숏폼 기준점), LLM 없음
@@ -50,6 +51,7 @@ IMPLEMENTED = {
     "asr": "pipeline.audio.asr",
     "characters": "pipeline.drama.characters",
     "subtitles": "pipeline.drama.subtitles",
+    "voice": "pipeline.drama.voice",
     "vlm": "pipeline.drama.vlm",
     "highlights": "pipeline.drama.highlights",
     "timeline": "pipeline.game.timeline",
@@ -196,14 +198,16 @@ def _save_job(work_dir: Path, genre: str, context: dict) -> None:
 
 
 def write_bundle(work_dir: Path, genre: str | None = None) -> Path:
-    """analyzer.json 을 다시 만든다. 장르에 따라 LoL(pipeline/game/bundle) · 드라마(pipeline/drama/bundle, 헤더는 work/header.json).
+    """analyzer.json 을 다시 만든다. 장르에 따라 LoL(pipeline/game/bundle) · 드라마(pipeline/drama/bundle: 옆 파일도 같이, 작품은 work/header.json).
     genre 를 안 주면 work/job.json 의 장르, 없으면 lol."""
     genre, _ = _job(work_dir, genre, None)
     out = work_dir / "analyzer.json"
-    if genre == "drama":
+    if genre == "drama":  # analyzer.json(본문) + 옆 파일 show · faces · cuts · highlights · run (pipeline/drama/bundle.py)
         from pipeline.drama import bundle as drama_bundle
 
-        data = drama_bundle.build(work_dir)
+        for name, data in drama_bundle.files(work_dir).items():
+            (work_dir / name).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        return out
     else:
         from pipeline.game import bundle
 

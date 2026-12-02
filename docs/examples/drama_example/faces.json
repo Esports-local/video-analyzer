@@ -1,0 +1,28 @@
+{
+ "faces": [
+  {
+   "id": "char-910001",
+   "tmdb_person_id": 910001,
+   "score": 0.612,
+   "scene_count": 3,
+   "thumb_path": "faces/F1/best.jpg",
+   "samples": []
+  },
+  {
+   "id": "char-910002",
+   "tmdb_person_id": 910002,
+   "score": 0.547,
+   "scene_count": 3,
+   "thumb_path": "faces/F2/best.jpg",
+   "samples": []
+  },
+  {
+   "id": "char-910003",
+   "tmdb_person_id": 910003,
+   "score": 0.431,
+   "scene_count": 1,
+   "thumb_path": "faces/F3/best.jpg",
+   "samples": []
+  }
+ ]
+}

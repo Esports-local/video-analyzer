@@ -21,11 +21,11 @@ SAME_SEC = 0.05  # api 의 cuts.SAME_SEC 와 같다
 def apply(segments: dict, fixes: list[dict]) -> tuple[dict, dict]:
     """segments 결과(dict)에 cut_fixes 를 적용한 새 결과와 집계 {moved, removed, added, stale, overlap}.
 
-    전환 번호는 시간순으로 다시 매긴다. 앞 전환과 겹치거나 SAME_SEC 안에 붙은 전환(사람이 옮겨 겹친 것)은 뒤의 것을 버린다 (overlap).
+    전환 번호는 시간순으로 다시 매긴다 (원래 번호는 orig_id, 사람이 추가한 전환은 None). 앞 전환과 겹치거나 SAME_SEC 안에 붙은 전환(사람이 옮겨 겹친 것)은 뒤의 것을 버린다 (overlap).
     """
     old_trans = segments.get("transitions") or []
     old_segs = segments.get("segments") or []
-    by_id = {t["id"]: dict(t) for t in old_trans}
+    by_id = {t["id"]: {**t, "orig_id": t["id"]} for t in old_trans}  # orig_id: 다시 매기기 전 원래 번호 (드라마 analyzer.json 컷)
     info = {"moved": 0, "removed": 0, "added": 0, "stale": 0, "overlap": 0}
     added = []
     for f in fixes or []:
@@ -33,7 +33,7 @@ def apply(segments: dict, fixes: list[dict]) -> tuple[dict, dict]:
         if tid is None:
             start = float(f["start_sec"])
             added.append({"id": 0, "kind": f.get("kind") or "cut", "start_sec": start,
-                          "end_sec": float(f.get("end_sec", start)), "black": False, "source": "human"})
+                          "end_sec": float(f.get("end_sec", start)), "black": False, "source": "human", "orig_id": None})
             info["added"] += 1
             continue
         t = by_id.get(tid)

@@ -157,7 +157,7 @@ class JobStateTest(unittest.TestCase):
         self.assertIn("tmdb_query", header["error"])  # 멈추지 않고 error 만 (LoL header 는 지워지고 새로 만듦)
         self.assertNotIn("players", header)
         self.assertEqual(job, {"genre": "drama", "context": {}})
-        self.assertEqual(analyzer["header"]["genre"], "drama")
+        self.assertEqual(analyzer["header"]["video"]["genre"], "drama")
 
     def test_genre_only_keeps_saved_context(self):
         from pipeline.stages import _job

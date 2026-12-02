@@ -2,7 +2,8 @@
 
 요청(/jobs, CLI)은 genre 와 그 장르의 context 를 준다 (api/jobs/schemas.py 가 모양을 검사).
     lol:   {match, set, terms_extra, cut_fixes}  → header.match·set, asr.terms_extra, context.cut_fixes
-    drama: {tmdb_query, episode, cut_fixes}       → header.tmdb_query·episode (드라마 header 단계가 TMDB 를 부른다), vlm·highlights.cut_fixes
+    drama: {tmdb_query, episode, cut_fixes, speaker_labels} → header.tmdb_query·episode (드라마 header 단계가 TMDB 를 부른다),
+                                                   vlm·highlights.cut_fixes, voice.labels
 드라마의 다른 단계(characters 배우 사진, asr 이름 교정, analyzer.json 헤더)는 work/header.json 을 읽는다.
 """
 
@@ -13,7 +14,7 @@ GENRES: dict[str, dict] = {
         "defaults": {},
     },
     "drama": {
-        "stages": ["header", "preprocess", "segments", "asr", "subtitles", "characters", "vlm", "highlights"],
+        "stages": ["header", "preprocess", "segments", "asr", "subtitles", "characters", "voice", "vlm", "highlights"],
         "modules": {"header": "pipeline.drama.header"},  # TMDB 작품·출연진
         "defaults": {"segments": {"layout": None}},      # 화면 종류 규칙은 LoL 중계용 → 장면 나누기만
     },
@@ -57,6 +58,8 @@ def _from_context(genre: str, c: dict) -> dict[str, dict]:
         return out
     if genre == "drama":
         out = {"header": {"tmdb_query": c.get("tmdb_query"), "episode": c.get("episode")}}
+        if c.get("speaker_labels") is not None:  # 사람이 정한 말한 사람 → voice 이름표
+            out["voice"] = {"labels": c["speaker_labels"]}
         if c.get("cut_fixes") is not None:  # 사람이 고친 컷 → 컷 설명·추천 장면 경계·analyzer.json 장면 (LoL 은 context)
             out["vlm"] = {"cut_fixes": c["cut_fixes"]}
             out["highlights"] = {"cut_fixes": c["cut_fixes"]}

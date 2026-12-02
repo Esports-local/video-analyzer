@@ -2,7 +2,7 @@
 
 요청은 genre 로 갈린다 (pydantic 판별 필드). 장르마다 context 모양이 다르고, 모르는 칸이 있으면 422.
     lol:   context {match, set, terms_extra, cut_fixes}   (header 단계는 match·set 이 있어야 돈다)
-    drama: context {tmdb_query, episode, cut_fixes}        (drama header 단계가 TMDB 로 작품·출연진을 찾는다, cut_fixes 는 vlm·highlights 단계)
+    drama: context {tmdb_query, episode, cut_fixes, speaker_labels} (drama header 단계가 TMDB 로 작품·출연진을 찾는다, cut_fixes 는 vlm·highlights, speaker_labels 는 voice 단계)
 장르마다 돌릴 수 있는 단계는 pipeline/genres.py (못 돌리는 단계는 400).
 """
 
@@ -28,6 +28,7 @@ class DramaContext(BaseModel):
     tmdb_query: str | None = None     # 작품 이름 (TMDB 검색어). header 단계에 필요
     episode: int | None = None        # 회차
     cut_fixes: list[dict] | None = None  # 사람이 고친 컷 (vlm · highlights 단계). 안 주면(null) 지난번 고친 컷 그대로, [] 면 고친 컷 없음
+    speaker_labels: list[dict] | None = None  # 사람이 정한 말한 사람 [{start_sec, end_sec, speaker}] (voice 단계 이름표). null 이면 지난번 그대로
 
 
 class JobBase(BaseModel):

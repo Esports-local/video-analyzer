@@ -253,12 +253,12 @@ class DramaHeaderResult(BaseModel):
 class DramaHighlight(BaseModel):
     """드라마 추천 장면 하나 (pipeline/drama/highlights.py). LLM 이 대사 범위·제목·순위를 고르고 코드가 검사한 최종값."""
 
-    id: str                          # h1, h2 … (순위 순)
+    id: str                          # hl-1, hl-2 … (순위 순, 3.5.0. 옛 결과는 h1)
     rank: int
     start_sec: float                 # 장면 컷 경계에 맞춘 구간
     end_sec: float
     duration_sec: float
-    line_ids: list[int]              # [시작 대사, 끝 대사]
+    line_ids: list[str]              # [시작 대사, 끝 대사] line-046 (3.5.0. 옛 결과는 정수)
     cuts: list[str] = []             # analyzer.json 컷 id
     characters: list[str] = []       # 구간에 나온 인물 id (char-<배우 id>)
     title: str
@@ -307,6 +307,36 @@ class VlmResult(BaseModel):
     usage: dict = {}                 # {calls, reused, input_tokens, output_tokens, thoughts_tokens, images}
     error: str | None = None
     cuts: list[VlmCut] = []
+
+
+class VoiceGroup(BaseModel):
+    """목소리 묶음 하나 (voice 단계). speaker 는 이름표로 정한 인물 id, 증거가 없으면 None (모름)."""
+
+    id: int
+    size: int
+    speaker: str | None = None
+    source: str | None = None        # human (사람이 정함) · face (얼굴 표) · None
+    votes: dict[str, int] = {}       # 이름을 정한 표 (사람이 정했으면 사람 표, 아니면 얼굴 표)
+
+
+class VoiceLine(BaseModel):
+    line_id: int
+    start_sec: float = 0.0           # 대사 시각 (asr 을 다시 돌려 대사가 바뀌었는지 확인용)
+    end_sec: float = 0.0
+    group: int | None = None         # 묶음 번호 (짧은 대사가 어느 묶음과도 안 닮았으면 None)
+    speaker: str | None = None
+    source: str | None = None
+    sim: float | None = None         # 묶음 중심과 코사인 유사도
+
+
+class VoiceResult(BaseModel):
+    """드라마 voice 단계: 대사마다 목소리 묶음과 말한 사람. 지문은 work/voice_emb.json, 사람이 정한 이름은 work/voice_labels.json."""
+
+    model: str | None = None
+    threshold: float | None = None
+    groups: list[VoiceGroup] = []
+    lines: list[VoiceLine] = []
+    error: str | None = None
 
 
 class HighlightsResult(BaseModel):

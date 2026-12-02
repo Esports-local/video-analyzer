@@ -1,180 +1,21 @@
 {
- "schema_version": "3.3.0",
+ "schema_version": "3.5.0",
+ "created_at": "2026-11-30T00:00:00+00:00",
  "header": {
-  "video_id": "example_drama_ep3",
-  "genre": "drama",
-  "range": {
-   "from_sec": 0.0,
-   "to_sec": 42.0
+  "video": {
+   "id": "example_drama_ep3",
+   "genre": "drama",
+   "range": {
+    "from_sec": 0.0,
+    "to_sec": 42.0
+   }
   },
   "show": {
    "tmdb_id": 900001,
    "name": "예시 드라마 (가상)",
    "episode": 3,
-   "query": "예시 드라마 (가상)"
+   "episode_title": null
   },
-  "cast": [
-   {
-    "tmdb_person_id": 910001,
-    "actor": "가상배우 한서윤",
-    "role": "윤하진",
-    "order": 0,
-    "photo_url": null
-   },
-   {
-    "tmdb_person_id": 910002,
-    "actor": "가상배우 도민혁",
-    "role": "강태오 / 야마모토 타로",
-    "order": 1,
-    "photo_url": null
-   },
-   {
-    "tmdb_person_id": 910003,
-    "actor": "가상배우 오세라",
-    "role": "민지아",
-    "order": 2,
-    "photo_url": null
-   },
-   {
-    "tmdb_person_id": 910004,
-    "actor": "가상배우 표준길",
-    "role": "순사 1",
-    "order": 30,
-    "photo_url": null
-   }
-  ],
-  "characters": [
-   {
-    "id": "char-910001",
-    "tmdb_person_id": 910001,
-    "actor": "가상배우 한서윤",
-    "role": "윤하진",
-    "score": 0.612,
-    "scene_count": 3,
-    "thumb_url": null
-   },
-   {
-    "id": "char-910002",
-    "tmdb_person_id": 910002,
-    "actor": "가상배우 도민혁",
-    "role": "강태오 / 야마모토 타로",
-    "score": 0.547,
-    "scene_count": 3,
-    "thumb_url": null
-   },
-   {
-    "id": "char-910003",
-    "tmdb_person_id": 910003,
-    "actor": "가상배우 오세라",
-    "role": "민지아",
-    "score": 0.431,
-    "scene_count": 1,
-    "thumb_url": null
-   }
-  ],
-  "stages": [
-   {
-    "stage": "header",
-    "elapsed_sec": 1.2
-   },
-   {
-    "stage": "preprocess",
-    "elapsed_sec": 0.5
-   },
-   {
-    "stage": "segments",
-    "elapsed_sec": 210.0
-   },
-   {
-    "stage": "asr",
-    "elapsed_sec": 180.0
-   },
-   {
-    "stage": "characters",
-    "elapsed_sec": 95.0
-   },
-   {
-    "stage": "highlights",
-    "elapsed_sec": 18.2
-   }
-  ],
-  "stages_failed": [],
-  "transitions": [
-   {
-    "id": 1,
-    "start_sec": 9.4,
-    "end_sec": 9.4,
-    "kind": "cut",
-    "black": false,
-    "before": {
-     "start_sec": 0.0,
-     "end_sec": 9.4,
-     "kind": null,
-     "game_start": null,
-     "game_end": null
-    },
-    "after": {
-     "start_sec": 9.4,
-     "end_sec": 21.0,
-     "kind": null,
-     "game_start": null,
-     "game_end": null
-    }
-   },
-   {
-    "id": 2,
-    "start_sec": 21.4,
-    "end_sec": 21.4,
-    "kind": "dissolve",
-    "black": false,
-    "before": {
-     "start_sec": 9.4,
-     "end_sec": 21.0,
-     "kind": null,
-     "game_start": null,
-     "game_end": null
-    },
-    "after": {
-     "start_sec": 21.4,
-     "end_sec": 42.0,
-     "kind": null,
-     "game_start": null,
-     "game_end": null
-    }
-   }
-  ],
-  "highlights": [
-   {
-    "id": "h1",
-    "rank": 1,
-    "start_sec": 0.0,
-    "end_sec": 42.0,
-    "duration_sec": 42.0,
-    "line_ids": [
-     1,
-     6
-    ],
-    "cuts": [
-     "cut-1",
-     "cut-2",
-     "cut-3"
-    ],
-    "characters": [
-     "char-910001",
-     "char-910002",
-     "char-910003"
-    ],
-    "title": "첫 만남",
-    "titles": [
-     "첫 만남",
-     "어색한 인사",
-     "다시 만난 두 사람"
-    ],
-    "reason": "두 주인공이 처음 마주치는 장면이라 회차의 시작을 잘 보여 준다",
-    "source": "llm",
-    "warnings": []
-   }
-  ],
   "segment_types": {
    "cut": {
     "description": "장면 전환(cut · dissolve · wipe) 사이의 연속 장면",
@@ -186,12 +27,16 @@
       "type": "float"
      },
      "transition_in": {
-      "type": "string",
-      "description": "이 장면으로 들어온 전환 cut · dissolve · wipe (영상 시작이면 null)"
+      "type": "object",
+      "description": "이 장면으로 들어온 전환 {id(cuts.json, 사람이 추가했으면 null), kind cut · dissolve · wipe, black, source auto · human}. 영상 시작이면 null"
      },
      "characters": {
       "type": "list[string]",
-      "description": "이 장면에 나온 인물 id (header.characters)"
+      "description": "이 장면에 얼굴이 나온 인물 id (char-<TMDB 배우 id>)"
+     },
+     "vision": {
+      "type": "object",
+      "description": "화면 설명 (vlm 단계, Gemini) {desc 한 줄, action, emotion, intensity 0~3, same_as_prev}. 없으면 null"
      }
     },
     "allowed_children": {
@@ -207,12 +52,12 @@
      "to_sec": {
       "type": "float"
      },
-     "text": {
-      "type": "string"
-     },
      "language": {
       "type": "string",
       "description": "ko · ja · en"
+     },
+     "text": {
+      "type": "string"
      },
      "raw": {
       "type": "string",
@@ -222,21 +67,21 @@
       "type": "list[object]",
       "description": "교정 내역 (교정했을 때만)"
      },
+     "subtitle": {
+      "type": "object",
+      "description": "한국어가 아닌 대사의 화면 한국어 자막 {text, score 0~1} (subtitles 단계). 없으면 null"
+     },
      "speaker": {
-      "type": "string",
-      "description": "말한 인물 id (header.characters), 모르면 null"
-     },
-     "speaker_score": {
-      "type": "float",
-      "description": "말한 사람 판단 확신 0~1, 모르면 null"
-     },
-     "speaker_source": {
-      "type": "string",
-      "description": "말한 사람을 정한 근거 face · voice · both, 모르면 null"
+      "type": "object",
+      "description": "말한 사람 {id, source human · voice · face, score 0~1}. 모르면 null"
      },
      "on_screen": {
       "type": "list[string]",
       "description": "대사가 나오는 동안 화면에 있던 인물 id"
+     },
+     "voice_group": {
+      "type": "string",
+      "description": "목소리 묶음 id voice-NN (voice 단계). 없으면 null"
      }
     },
     "allowed_children": {}
@@ -245,7 +90,7 @@
  },
  "segments": [
   {
-   "id": "cut-1",
+   "id": "cut-001",
    "type": "cut",
    "fields": {
     "from_sec": 0.0,
@@ -253,33 +98,44 @@
     "transition_in": null,
     "characters": [
      "char-910001"
-    ]
+    ],
+    "vision": {
+     "desc": "윤하진이 어두운 서재에서 서랍을 뒤진다",
+     "action": "look",
+     "emotion": "tension",
+     "intensity": 1,
+     "same_as_prev": false
+    }
    },
    "children": [
     {
-     "id": "line-1",
+     "id": "line-001",
      "type": "line",
      "fields": {
       "from_sec": 1.2,
       "to_sec": 3.5,
-      "text": "오늘 밤 안에 그 편지를 찾아야 해요.",
       "language": "ko",
-      "speaker": "char-910001",
-      "speaker_score": 0.91,
-      "speaker_source": "both",
+      "text": "오늘 밤 안에 그 편지를 찾아야 해요.",
+      "subtitle": null,
+      "speaker": {
+       "id": "char-910001",
+       "source": "voice",
+       "score": 0.91
+      },
       "on_screen": [
        "char-910001"
-      ]
+      ],
+      "voice_group": "voice-01"
      }
     },
     {
-     "id": "line-2",
+     "id": "line-002",
      "type": "line",
      "fields": {
       "from_sec": 5.0,
       "to_sec": 7.8,
-      "text": "윤하진 씨, 거기서 뭐 하는 겁니까?",
       "language": "ko",
+      "text": "윤하진 씨, 거기서 뭐 하는 겁니까?",
       "raw": "윤아진 씨, 거기서 뭐 하는 겁니까?",
       "fixes": [
        {
@@ -288,110 +144,148 @@
         "kind": "character"
        }
       ],
-      "speaker": "char-910002",
-      "speaker_score": 0.64,
-      "speaker_source": "voice",
+      "subtitle": null,
+      "speaker": {
+       "id": "char-910002",
+       "source": "voice",
+       "score": 0.64
+      },
       "on_screen": [
        "char-910001"
-      ]
+      ],
+      "voice_group": "voice-02"
      }
     }
    ]
   },
   {
-   "id": "cut-2",
+   "id": "cut-002",
    "type": "cut",
    "fields": {
     "from_sec": 9.4,
     "to_sec": 21.0,
-    "transition_in": "cut",
+    "transition_in": {
+     "id": "tr-001",
+     "kind": "cut",
+     "black": false,
+     "source": "auto"
+    },
     "characters": [
      "char-910002",
      "char-910001"
-    ]
+    ],
+    "vision": {
+     "desc": "강태오가 문간에서 윤하진을 붙잡는다",
+     "action": "talk",
+     "emotion": "tension",
+     "intensity": 2,
+     "same_as_prev": false
+    }
    },
    "children": [
     {
-     "id": "line-3",
+     "id": "line-003",
      "type": "line",
      "fields": {
       "from_sec": 10.1,
       "to_sec": 12.6,
-      "text": "そこで何をしている。",
       "language": "ja",
-      "speaker": "char-910002",
-      "speaker_score": 0.83,
-      "speaker_source": "face",
+      "text": "そこで何をしている。",
+      "subtitle": {
+       "text": "거기서 뭘 하고 있나.",
+       "score": 0.97
+      },
+      "speaker": {
+       "id": "char-910002",
+       "source": "face",
+       "score": 0.83
+      },
       "on_screen": [
        "char-910002"
-      ]
+      ],
+      "voice_group": "voice-02"
      }
     },
     {
-     "id": "line-4",
+     "id": "line-004",
      "type": "line",
      "fields": {
       "from_sec": 14.0,
       "to_sec": 16.9,
-      "text": "길을 잃었을 뿐이에요.",
       "language": "ko",
+      "text": "길을 잃었을 뿐이에요.",
+      "subtitle": null,
       "speaker": null,
-      "speaker_score": null,
-      "speaker_source": null,
       "on_screen": [
        "char-910002",
        "char-910001"
-      ]
+      ],
+      "voice_group": null
      }
     }
    ]
   },
   {
-   "id": "cut-3",
+   "id": "cut-003",
    "type": "cut",
    "fields": {
     "from_sec": 21.4,
     "to_sec": 42.0,
-    "transition_in": "dissolve",
+    "transition_in": {
+     "id": "tr-002",
+     "kind": "dissolve",
+     "black": false,
+     "source": "auto"
+    },
     "characters": [
      "char-910003",
      "char-910002",
      "char-910001"
-    ]
+    ],
+    "vision": {
+     "desc": "민지아가 들어서고 순사들이 몰려온다",
+     "action": "walk",
+     "emotion": "fear",
+     "intensity": 2,
+     "same_as_prev": false
+    }
    },
    "children": [
     {
-     "id": "line-5",
+     "id": "line-005",
      "type": "line",
      "fields": {
       "from_sec": 22.3,
       "to_sec": 25.0,
-      "text": "다들 여기 모여 있었네.",
       "language": "ko",
-      "speaker": "char-910003",
-      "speaker_score": 0.77,
-      "speaker_source": "face",
+      "text": "다들 여기 모여 있었네.",
+      "subtitle": null,
+      "speaker": {
+       "id": "char-910003",
+       "source": "face",
+       "score": 0.77
+      },
       "on_screen": [
        "char-910003"
-      ]
+      ],
+      "voice_group": "voice-03"
      }
     },
     {
-     "id": "line-6",
+     "id": "line-006",
      "type": "line",
      "fields": {
       "from_sec": 30.5,
       "to_sec": 32.0,
-      "text": "비켜라, 비켜!",
       "language": "ko",
+      "text": "비켜라, 비켜!",
+      "subtitle": null,
       "speaker": null,
-      "speaker_score": null,
-      "speaker_source": null,
-      "on_screen": []
+      "on_screen": [],
+      "voice_group": null
      }
     }
    ]
   }
- ],
- "created_at": "2026-11-30T00:00:00+00:00"
+ ]
 }

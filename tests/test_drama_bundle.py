@@ -41,27 +41,37 @@ class DramaBundleTest(unittest.TestCase):
             root = Path(tmp) / "ep1"
             make(root)
             d = bundle.build(root, META)
-        self.assertEqual(d["schema_version"], "3.4.0")
+            files = bundle.files(root, META)
+        self.assertEqual(d["schema_version"], "3.5.0")
         h = d["header"]
-        self.assertEqual((h["genre"], h["range"], h["show"]["name"]), ("drama", {"from_sec": 0, "to_sec": 30}, "작품"))
-        self.assertEqual(h["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}])
-        self.assertEqual(h["stages"], [{"stage": s, "elapsed_sec": None} for s in ("preprocess", "segments", "asr", "characters")])
-        self.assertEqual([t["id"] for t in h["transitions"]], [1, 2])
-        self.assertEqual(h["characters"], [{"id": "char-10", "tmdb_person_id": 10, "actor": "배우1", "role": "주인공",
-                                            "score": 0.6, "scene_count": 2, "thumb_url": "data:x", "samples": []}])  # 못 맞춘 F1 은 빠짐
+        self.assertEqual(list(h), ["video", "show", "segment_types"])  # 영상 · 작품 기본 정보 · 필드 설명서만
+        self.assertEqual(h["video"], {"id": "ep1", "genre": "drama", "range": {"from_sec": 0, "to_sec": 30}})
+        self.assertEqual(h["show"], {"tmdb_id": 9, "name": "작품", "episode": 1, "episode_title": None})
         self.assertEqual(set(h["segment_types"]), {"cut", "line"})
         cuts = d["segments"]
-        self.assertEqual([c["id"] for c in cuts], ["cut-1", "cut-2", "cut-3"])
-        self.assertEqual([c["fields"]["transition_in"] for c in cuts], [None, "cut", "dissolve"])
+        self.assertEqual([c["id"] for c in cuts], ["cut-001", "cut-002", "cut-003"])
+        self.assertEqual([c["fields"]["transition_in"] for c in cuts],
+                         [None, {"id": "tr-001", "kind": "cut", "black": False, "source": "auto"},
+                          {"id": "tr-002", "kind": "dissolve", "black": False, "source": "auto"}])
         self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
-        self.assertEqual([[ln["id"] for ln in c["children"]] for c in cuts], [["line-1"], ["line-2"], []])  # 전환 구간 → 앞 장면
+        self.assertEqual([c["fields"]["vision"] for c in cuts], [None, None, None])
+        self.assertEqual([[ln["id"] for ln in c["children"]] for c in cuts], [["line-001"], ["line-002"], []])  # 전환 구간 → 앞 장면
         ln = cuts[1]["children"][0]
         self.assertEqual(ln["type"], "line")
-        self.assertEqual(ln["fields"], {"from_sec": 19.7, "to_sec": 21, "text": "こんにちは", "language": "ja",
-                                        "speaker": None, "speaker_score": None, "speaker_source": None, "on_screen": []})
+        self.assertEqual(ln["fields"], {"from_sec": 19.7, "to_sec": 21, "language": "ja", "text": "こんにちは",
+                                        "subtitle": None, "speaker": None, "on_screen": [], "voice_group": None})
+        # 옆 파일: 출연진 · 얼굴 · 원래 전환 · 추천 장면 · 단계 상태
+        self.assertEqual(set(files), {"analyzer.json", "show.json", "faces.json", "cuts.json", "highlights.json", "run.json"})
+        self.assertEqual(files["show.json"]["cast"], [{"tmdb_person_id": 10, "actor": "배우1", "role": "주인공", "order": 0, "photo_url": "x"}])
+        self.assertEqual(files["faces.json"]["faces"], [{"id": "char-10", "tmdb_person_id": 10, "score": 0.6, "scene_count": 2,
+                                                         "thumb_url": "data:x", "samples": []}])  # 못 맞춘 F1 은 빠짐
+        self.assertEqual([t["id"] for t in files["cuts.json"]["transitions"]], ["tr-001", "tr-002"])
+        self.assertEqual(files["highlights.json"], {"highlights": []})
+        self.assertEqual(files["run.json"]["stages"], [{"stage": s, "status": "done", "elapsed_sec": None, "error": None}
+                                                       for s in ("preprocess", "segments", "asr", "characters")])
 
     def test_cut_fixes(self):
-        """사람이 고친 컷: 장면은 고친 컷으로, header.transitions 는 원래 전환, 인물은 얼굴 시각으로. 지난 highlights 설정도 읽는다."""
+        """사람이 고친 컷: 장면은 고친 컷으로, cuts.json 은 원래 전환, 인물은 얼굴 시각으로. 지난 highlights 설정도 읽는다."""
         fixes = [{"transition_id": 1, "orig_start_sec": 10.0, "orig_kind": "cut", "removed": True},
                  {"transition_id": None, "start_sec": 25.0, "end_sec": 25.0, "kind": "cut"}]
         with tempfile.TemporaryDirectory() as tmp:
@@ -82,11 +92,13 @@ class DramaBundleTest(unittest.TestCase):
                                                               "result": {"candidates": [], "error": "LLM 없음"}}), encoding="utf-8")
             again = bundle.build(root, META)  # 설정을 안 주면 지난 highlights 의 cut_fixes
             plain = bundle.build(root, META, cut_fixes=[])
+            original = bundle.files(root, META)["cuts.json"]["transitions"]
         cuts = d["segments"]
         self.assertEqual([(c["fields"]["from_sec"], c["fields"]["to_sec"]) for c in cuts], [(0, 19.5), (20.0, 25.0), (25.0, 30)])
-        self.assertEqual([c["fields"]["transition_in"] for c in cuts], [None, "dissolve", "cut"])
+        self.assertEqual([(c["fields"]["transition_in"] or {}).get("id") for c in cuts], [None, "tr-002", None])  # 추가한 전환은 id 없음
+        self.assertEqual([(c["fields"]["transition_in"] or {}).get("source") for c in cuts], [None, "auto", "human"])
         self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
-        self.assertEqual([t["id"] for t in d["header"]["transitions"]], [1, 2])  # 컷 검수는 원래 전환
+        self.assertEqual([t["id"] for t in original], ["tr-001", "tr-002"])  # 컷 검수는 원래 전환
         self.assertEqual(again["segments"], d["segments"])
         self.assertEqual(len(plain["segments"]), 3)
         self.assertEqual(plain["segments"][1]["fields"]["from_sec"], 10)
@@ -100,10 +112,9 @@ class DramaBundleTest(unittest.TestCase):
             (root / "work" / "characters.json").write_text(json.dumps(chars))
             d = bundle.build(root, META)
         f1 = d["segments"][0]["children"][0]["fields"]  # 2~4초 대사 (앞뒤 0.5초 넓혀 1.5~4.5초): 3초에 char-10 혼자
-        self.assertEqual((f1["on_screen"], f1["speaker"], f1["speaker_source"]), (["char-10"], "char-10", "face"))
-        self.assertEqual(f1["speaker_score"], 0.33)  # 검사 3번 중 1번 보임
+        self.assertEqual((f1["on_screen"], f1["speaker"]), (["char-10"], {"id": "char-10", "source": "face", "score": 0.33}))  # 검사 3번 중 1번 보임
         f2 = d["segments"][1]["children"][0]["fields"]
-        self.assertEqual((f2["on_screen"], f2["speaker"], f2["speaker_score"]), ([], None, None))
+        self.assertEqual((f2["on_screen"], f2["speaker"]), ([], None))
 
     def test_no_speaker_when_extra_or_two_people_on_screen(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,7 +140,7 @@ class DramaBundleTest(unittest.TestCase):
             (root / "work").mkdir(parents=True)
             stage(root / "work", "preprocess", {"duration_sec": 30})
             d = bundle.build(root)
-        self.assertEqual((d["header"]["show"], d["header"]["cast"]), ({}, []))
+        self.assertEqual(d["header"]["show"], {"tmdb_id": None, "name": None, "episode": None, "episode_title": None})
         self.assertEqual(len(d["segments"]), 1)  # 장면 나누기 전이면 영상 전체 한 장면
 
 
@@ -143,9 +154,13 @@ class WriteBundleTest(unittest.TestCase):
             _save_job(root, "drama", {"tmdb_query": "작품", "episode": 1})
             write_bundle(root)  # 장르는 work/job.json, 작품·출연진은 work/header.json
             d = json.loads((root / "analyzer.json").read_text())
+            show = json.loads((root / "show.json").read_text())
+            faces = json.loads((root / "faces.json").read_text())
         h = d["header"]
-        self.assertEqual((h["genre"], h["show"]), ("drama", {"tmdb_id": 9, "name": "작품", "episode": 1, "query": "작품"}))
-        self.assertEqual(h["characters"][0]["actor"], "배우1")
+        self.assertEqual((h["video"]["genre"], h["show"]["name"]), ("drama", "작품"))
+        self.assertEqual(show["show"], {"tmdb_id": 9, "name": "작품", "episode": 1, "query": "작품"})
+        self.assertEqual(show["cast"][0]["actor"], "배우1")
+        self.assertEqual(faces["faces"][0]["id"], "char-10")
 
     def test_default_is_lol(self):
         with tempfile.TemporaryDirectory() as tmp:

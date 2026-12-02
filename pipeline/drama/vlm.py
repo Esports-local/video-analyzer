@@ -86,9 +86,9 @@ def run(video: Path, work_dir: Path, params: dict | None = None, client=None) ->
         bundle.save_cut_fixes(work_dir, p["cut_fixes"])
     data = bundle.build(work_dir)  # 고친 컷은 work/cut_fixes.json (analyzer.json 과 같은 컷)
     cuts = [c for c in data.get("segments") or [] if c.get("type") == "cut"]
-    header = data.get("header") or {}
-    names = {c["id"]: _name(c) for c in header.get("characters") or []}
-    about = show_text(header, names)
+    people = bundle.characters(work_dir)
+    names = {c["id"]: _name(c) for c in people}
+    about = show_text(bundle.show(work_dir), people, names)
 
     result = VlmResult(model=p["llm_model"], prompt_version=PROMPT_VERSION, frame_every_sec=p["frame_every_sec"],
                        media_resolution=p["media_resolution"])
@@ -176,9 +176,8 @@ def _name(c: dict) -> str:
     return ((c.get("role") or c.get("actor") or "").split("/")[0]).strip()
 
 
-def show_text(header: dict, names: dict[str, str]) -> str:
-    """요청마다 앞에 붙이는 작품 정보 (header.show · header.characters)."""
-    s = header.get("show") or {}
+def show_text(s: dict, people: list[dict], names: dict[str, str]) -> str:
+    """요청마다 앞에 붙이는 작품 정보 (작품 show.json 내용 · 이번 회 얼굴로 찾은 인물)."""
     rows = [f"[작품] {s.get('name') or s.get('query') or '알 수 없음'}"
             + (f" {s['episode']}회" if s.get("episode") else "")
             + (f" · 장르: {', '.join(s['genres'])}" if s.get("genres") else "")]
@@ -186,9 +185,9 @@ def show_text(header: dict, names: dict[str, str]) -> str:
         rows.append(f"[줄거리] {s['overview']}")
     if s.get("episode_overview"):
         rows.append(f"[이번 회{' ' + s['episode_title'] if s.get('episode_title') else ''}] {s['episode_overview']}")
-    people = [f"{names[c['id']]}({c.get('actor')})" for c in header.get("characters") or [] if names.get(c["id"])]
-    if people:
-        rows.append("[이번 회 등장인물] " + ", ".join(people))
+    who = [f"{names[c['id']]}({c.get('actor')})" for c in people if names.get(c["id"])]
+    if who:
+        rows.append("[이번 회 등장인물] " + ", ".join(who))
     return "\n".join(rows)
 
 
@@ -204,8 +203,8 @@ def _lines(cut: dict, names: dict[str, str]) -> list[str]:
     out = []
     for ln in cut.get("children") or []:
         f = ln.get("fields") or {}
-        who = names.get(f.get("speaker") or "")
-        text = f.get("subtitle") or f.get("text") or ""  # 한국어가 아닌 대사는 화면 한국어 자막 (subtitles 단계)
+        who = names.get((f.get("speaker") or {}).get("id") or "")
+        text = (f.get("subtitle") or {}).get("text") or f.get("text") or ""  # 한국어가 아닌 대사는 화면 한국어 자막 (subtitles 단계)
         out.append(f"{who}: {text}" if who else text)
     return out
 

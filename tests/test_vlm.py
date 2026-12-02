@@ -98,10 +98,10 @@ class VlmTest(unittest.TestCase):
         self.assertEqual(c[1]["desc"][:3], "가경이")                       # 빠졌던 컷은 다시 물어 채움
         self.assertEqual(out["cuts_described"], 3)
         self.assertEqual(out["usage"]["calls"], 3)
-        self.assertEqual(d["schema_version"], "3.4.0")
+        self.assertEqual(d["schema_version"], "3.5.0")
         self.assertEqual(d["segments"][0]["fields"]["vision"]["action"], "walk")
-        self.assertEqual(d["header"]["vision"]["cuts_described"], 3)
-        self.assertIn("[줄거리] 줄거리", vlm.show_text({"show": {"name": "작품", "overview": "줄거리"}}, {}))
+        self.assertNotIn("frames_sec", d["segments"][0]["fields"]["vision"])  # 보낸 프레임 시각은 work/vlm.json 에만
+        self.assertIn("[줄거리] 줄거리", vlm.show_text({"name": "작품", "overview": "줄거리"}, [], {}))
 
 
 if __name__ == "__main__":

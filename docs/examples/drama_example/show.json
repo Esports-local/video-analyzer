@@ -1,0 +1,45 @@
+{
+ "show": {
+  "tmdb_id": 900001,
+  "name": "예시 드라마 (가상)",
+  "episode": 3,
+  "query": "예시 드라마 (가상)",
+  "genres": [
+   "드라마"
+  ],
+  "overview": "(가상 작품 예시) 1930년대 경성을 배경으로 한 이야기.",
+  "episode_title": null,
+  "episode_overview": null
+ },
+ "cast": [
+  {
+   "tmdb_person_id": 910001,
+   "actor": "가상배우 한서윤",
+   "role": "윤하진",
+   "order": 0,
+   "photo_url": null
+  },
+  {
+   "tmdb_person_id": 910002,
+   "actor": "가상배우 도민혁",
+   "role": "강태오 / 야마모토 타로",
+   "order": 1,
+   "photo_url": null
+  },
+  {
+   "tmdb_person_id": 910003,
+   "actor": "가상배우 오세라",
+   "role": "민지아",
+   "order": 2,
+   "photo_url": null
+  },
+  {
+   "tmdb_person_id": 910004,
+   "actor": "가상배우 표준길",
+   "role": "순사 1",
+   "order": 30,
+   "photo_url": null
+  }
+ ],
+ "error": null
+}

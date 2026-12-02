@@ -40,8 +40,8 @@ class SubtitlesTest(unittest.TestCase):
         self.assertEqual(out["lines"][0]["text"], "첫 줄 둘째 줄")           # 위에서 아래로
         self.assertEqual(out["read"], 1)
         ja = d["segments"][1]["children"][0]["fields"]
-        self.assertEqual((ja["subtitle"], ja["subtitle_score"]), ("첫 줄 둘째 줄", 0.85))
-        self.assertNotIn("subtitle", d["segments"][0]["children"][0]["fields"])
+        self.assertEqual(ja["subtitle"], {"text": "첫 줄 둘째 줄", "score": 0.85})
+        self.assertIsNone(d["segments"][0]["children"][0]["fields"]["subtitle"])
 
     def test_padding_and_only_lines(self):
         seen = []

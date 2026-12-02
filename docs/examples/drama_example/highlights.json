@@ -1,0 +1,34 @@
+{
+ "highlights": [
+  {
+   "id": "hl-1",
+   "rank": 1,
+   "start_sec": 0.0,
+   "end_sec": 42.0,
+   "duration_sec": 42.0,
+   "line_ids": [
+    "line-001",
+    "line-006"
+   ],
+   "cuts": [
+    "cut-001",
+    "cut-002",
+    "cut-003"
+   ],
+   "characters": [
+    "char-910001",
+    "char-910002",
+    "char-910003"
+   ],
+   "title": "첫 만남",
+   "titles": [
+    "첫 만남",
+    "어색한 인사",
+    "다시 만난 두 사람"
+   ],
+   "reason": "두 주인공이 처음 마주치는 장면이라 회차의 시작을 잘 보여 준다",
+   "source": "llm",
+   "warnings": []
+  }
+ ]
+}

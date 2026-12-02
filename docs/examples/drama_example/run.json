@@ -1,0 +1,40 @@
+{
+ "stages": [
+  {
+   "stage": "header",
+   "status": "done",
+   "elapsed_sec": 1.2,
+   "error": null
+  },
+  {
+   "stage": "preprocess",
+   "status": "done",
+   "elapsed_sec": 0.5,
+   "error": null
+  },
+  {
+   "stage": "segments",
+   "status": "done",
+   "elapsed_sec": 210.0,
+   "error": null
+  },
+  {
+   "stage": "asr",
+   "status": "done",
+   "elapsed_sec": 180.0,
+   "error": null
+  },
+  {
+   "stage": "characters",
+   "status": "done",
+   "elapsed_sec": 95.0,
+   "error": null
+  },
+  {
+   "stage": "highlights",
+   "status": "done",
+   "elapsed_sec": 18.2,
+   "error": null
+  }
+ ]
+}

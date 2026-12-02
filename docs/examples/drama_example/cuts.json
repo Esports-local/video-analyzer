@@ -1,0 +1,22 @@
+{
+ "range": {
+  "from_sec": 0.0,
+  "to_sec": 42.0
+ },
+ "transitions": [
+  {
+   "id": "tr-001",
+   "start_sec": 9.4,
+   "end_sec": 9.4,
+   "kind": "cut",
+   "black": false
+  },
+  {
+   "id": "tr-002",
+   "start_sec": 21.4,
+   "end_sec": 21.4,
+   "kind": "dissolve",
+   "black": false
+  }
+ ]
+}

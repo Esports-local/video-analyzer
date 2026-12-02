@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pipeline import llm
+from pipeline.drama import bundle
 from pipeline.io import save_stage, stage_path
 from pipeline.schema import DramaHighlight, HighlightsResult
 
@@ -75,8 +76,6 @@ RESPONSE_SCHEMA = {
 
 def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     """work/highlights.json 을 만든다. asr 결과가 있어야 한다 (등장인물은 있으면 이름을 쓴다)."""
-    from pipeline.drama import bundle
-
     p = {**DEFAULT_PARAMS, **(params or {})}
     if not stage_path(work_dir, "asr").exists():
         raise FileNotFoundError("highlights 는 work/asr.json 이 필요합니다 (asr 단계 먼저)")
@@ -90,13 +89,14 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
         if seg:
             p["cut_fixes_applied"] = cut_fixes.apply(seg, p["cut_fixes"])[1]
             log.info("highlights: 사람이 고친 컷 적용 %s", p["cut_fixes_applied"])
-    inp = build_input(data)
+    people = bundle.characters(work_dir)
+    inp = build_input(data, people)
     work = work_dir / "work"
     prev_path = work / "highlights_llm.json"
     previous = json.loads(prev_path.read_text(encoding="utf-8")) if prev_path.exists() else None
     rec = call(inp, p, previous)
     rec["input"] = inp
-    rec["candidates"] = decide(data, (llm.parse_json(rec["raw_response"]) or {}).get("scenes") or [] if rec["raw_response"] else [], p)
+    rec["candidates"] = decide(data, people, (llm.parse_json(rec["raw_response"]) or {}).get("scenes") or [] if rec["raw_response"] else [], p)
     prev_path.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
     if rec["error"]:
         log.warning("highlights: %s", rec["error"])
@@ -107,20 +107,20 @@ def run(video: Path, work_dir: Path, params: dict | None = None) -> Path:
     return save_stage(work_dir, "highlights", result, {k: v for k, v in p.items()} | {"prompt_version": PROMPT_VERSION})
 
 
-def build_input(data: dict) -> dict:
-    """analyzer.json(드라마) → LLM 입력 {show, characters, lines}. 말한 사람은 배역 이름으로."""
+def build_input(data: dict, people: list[dict]) -> dict:
+    """analyzer.json(드라마) + 얼굴로 찾은 인물(bundle.characters) → LLM 입력 {show, characters, lines}. 말한 사람은 배역 이름으로."""
     h = data.get("header") or {}
-    roles = {c["id"]: c.get("role") or c.get("actor") for c in h.get("characters") or []}
+    roles = {c["id"]: c.get("role") or c.get("actor") for c in people}
     lines = []
     for cut in data.get("segments") or []:
         for ln in cut.get("children") or []:
             f = ln["fields"]
             lines.append({"id": int(ln["id"].split("-")[-1]), "t": round(f["from_sec"], 1),
-                          "d": round(f["to_sec"] - f["from_sec"], 1), "speaker": roles.get(f.get("speaker")),
-                          "text": f.get("subtitle") or f["text"]})  # 일본어 등은 화면 한국어 자막
+                          "d": round(f["to_sec"] - f["from_sec"], 1), "speaker": roles.get((f.get("speaker") or {}).get("id")),
+                          "text": (f.get("subtitle") or {}).get("text") or f["text"]})  # 일본어 등은 화면 한국어 자막
     show = h.get("show") or {}
     return {"show": {"name": show.get("name"), "episode": show.get("episode")},
-            "characters": [{"role": c.get("role"), "actor": c.get("actor")} for c in h.get("characters") or []],
+            "characters": [{"role": c.get("role"), "actor": c.get("actor")} for c in people],
             "lines": sorted(lines, key=lambda x: x["t"])}
 
 
@@ -153,7 +153,7 @@ def call(inp: dict, p: dict, previous: dict | None = None, client=None) -> dict:
     return out
 
 
-def decide(data: dict, answers: list[dict], p: dict | None = None) -> list[dict]:
+def decide(data: dict, people: list[dict], answers: list[dict], p: dict | None = None) -> list[dict]:
     """LLM 답 → 검사한 최종 장면 (DramaHighlight 모양, 순위 순). 버린 장면은 넣지 않는다."""
     p = {**DEFAULT_PARAMS, **(p or {})}
     cuts = data.get("segments") or []
@@ -161,7 +161,7 @@ def decide(data: dict, answers: list[dict], p: dict | None = None) -> list[dict]
     for cut in cuts:
         for ln in cut.get("children") or []:
             lines[int(ln["id"].split("-")[-1])] = ln["fields"]
-    roles = {c["id"]: c.get("role") or c.get("actor") for c in (data.get("header") or {}).get("characters") or []}
+    roles = {c["id"]: c.get("role") or c.get("actor") for c in people}
     ordered = sorted((a for a in answers if isinstance(a, dict)), key=lambda a: (a.get("rank") or 999))
     out, used_titles, spans = [], set(), []
     for a in ordered:
@@ -187,8 +187,8 @@ def decide(data: dict, answers: list[dict], p: dict | None = None) -> list[dict]
         used_titles.add(title)
         if dropped:
             warnings.append("버린 제목: " + ", ".join(dropped) + ("" if titles else " → 자동 제목"))
-        out.append({"id": f"h{len(out) + 1}", "rank": len(out) + 1, "start_sec": round(start, 3), "end_sec": round(end, 3),
-                    "duration_sec": round(end - start, 3), "line_ids": [a["start_line"], a["end_line"]],
+        out.append({"id": bundle.hl_id(len(out) + 1), "rank": len(out) + 1, "start_sec": round(start, 3), "end_sec": round(end, 3),
+                    "duration_sec": round(end - start, 3), "line_ids": [bundle.line_id(a["start_line"]), bundle.line_id(a["end_line"])],
                     "cuts": [c["id"] for c in in_span], "characters": chars, "title": title, "titles": titles or [title],
                     "reason": a.get("reason") or "", "source": "llm+fixed" if dropped else "llm", "warnings": warnings})
         if len(out) >= p["max_scenes"]:
@@ -232,7 +232,7 @@ def auto_title(span_lines: list[dict], roles: dict, n: int) -> str:
     """자동 제목: 구간에서 말을 가장 많이 한 배역 + "장면", 모르면 "장면 n"."""
     count: dict[str, int] = {}
     for f in span_lines:
-        r = roles.get(f.get("speaker"))
+        r = roles.get((f.get("speaker") or {}).get("id"))
         if r:
             count[r] = count.get(r, 0) + 1
     if count:
