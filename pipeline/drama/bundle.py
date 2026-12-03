@@ -15,19 +15,20 @@
 토큰 사용량·자세한 오류는 work/*.json · job.log 에만 둔다.
 
 id 는 사람이 읽기 쉽게 종류-번호: cut-003 · line-046 · tr-012 · voice-03 · hl-1 · char-<TMDB 배우 id>.
-다른 곳에서 가리킬 때도 같은 문자열을 쓴다 (사람 이름은 api 가 char id 로 DB 출연진에서 찾는다).
+다른 곳에서 가리킬 때도 같은 문자열을 쓴다. 인물은 마지막에 {id, name}(name = 배역 이름 앞부분, 없으면 배우, 모르면 null)으로
+바꿔 json 만 봐도 누구인지 보이게 한다 (api 는 id 로 DB 출연진과 잇는다).
 안 돌린 단계의 칸은 빼지 않고 null 로 둔다.
 
 cut.fields   from_sec · to_sec
              transition_in  이 장면으로 들어온 전환 {id, kind(cut · dissolve · wipe), black, source(auto · human)}, 영상 시작이면 null.
                             id 는 cuts.json 의 원래 전환 (사람이 추가한 전환이면 null)
-             characters     이 장면에 얼굴이 나온 인물 id
+             characters     이 장면에 얼굴이 나온 인물 [{id, name}]
              vision         화면 설명 {desc, action, emotion, intensity, same_as_prev} (vlm 단계). 컷 시각이 vlm 때와 다르면 null
 line.fields  from_sec · to_sec · language · text (교정했으면 raw · fixes)
              subtitle    한국어가 아닌 대사의 화면 한국어 자막 {text, score} (subtitles 단계), 없으면 null
-             speaker     말한 사람 {id, source, score}, 모르면 null.
+             speaker     말한 사람 {id, name, source, score}, 모르면 null.
                          source: human(사람이 정함) > voice(목소리 묶음 이름) > face(화면에 한 명). 다시 정리할 때마다 새로 쓴다
-             on_screen   대사가 나오는 동안 화면에 있던 인물 id (얼굴 등장 시각 times 가 있을 때만.
+             on_screen   대사가 나오는 동안 화면에 있던 인물 [{id, name}] (얼굴 등장 시각 times 가 있을 때만.
                          얼굴 검사가 sample_fps 간격이라 대사 앞뒤로 검사 간격의 절반씩 넓혀 본다)
              voice_group 목소리 묶음 id (voice 단계), 없으면 null
 장면은 segments 단계의 컷이다. 사람이 고친 컷(cut_fixes, ui 컷 검수 → api 9번 → vlm · highlights 단계 설정)이 있으면
@@ -58,7 +59,7 @@ SEGMENT_TYPES = {
             "from_sec": {"type": "float"}, "to_sec": {"type": "float"},
             "transition_in": {"type": "object", "description": "이 장면으로 들어온 전환 {id(cuts.json, 사람이 추가했으면 null), "
                                                               "kind cut · dissolve · wipe, black, source auto · human}. 영상 시작이면 null"},
-            "characters": {"type": "list[string]", "description": "이 장면에 얼굴이 나온 인물 id (char-<TMDB 배우 id>)"},
+            "characters": {"type": "list[object]", "description": "이 장면에 얼굴이 나온 인물 [{id(char-<TMDB 배우 id>), name}]"},
             "vision": {"type": "object", "description": "화면 설명 (vlm 단계, Gemini) {desc 한 줄, action, emotion, "
                                                        "intensity 0~3, same_as_prev}. 없으면 null"},
         },
@@ -72,8 +73,8 @@ SEGMENT_TYPES = {
             "raw": {"type": "string", "description": "고유명사 교정 전 원문 (교정했을 때만)"},
             "fixes": {"type": "list[object]", "description": "교정 내역 (교정했을 때만)"},
             "subtitle": {"type": "object", "description": "한국어가 아닌 대사의 화면 한국어 자막 {text, score 0~1} (subtitles 단계). 없으면 null"},
-            "speaker": {"type": "object", "description": "말한 사람 {id, source human · voice · face, score 0~1}. 모르면 null"},
-            "on_screen": {"type": "list[string]", "description": "대사가 나오는 동안 화면에 있던 인물 id"},
+            "speaker": {"type": "object", "description": "말한 사람 {id, name, source human · voice · face, score 0~1}. 모르면 null"},
+            "on_screen": {"type": "list[object]", "description": "대사가 나오는 동안 화면에 있던 인물 [{id, name}]"},
             "voice_group": {"type": "string", "description": "목소리 묶음 id voice-NN (voice 단계). 없으면 null"},
         },
         "allowed_children": {},
@@ -109,6 +110,11 @@ def hl_id(n: int) -> str:
 def num(ref) -> int:
     """"line-046" · "cut-66" · 46 → 46."""
     return int(str(ref).rsplit("-", 1)[-1])
+
+
+def person_name(c: dict) -> str | None:
+    """배역 이름 "이가경 / 금서희" → "이가경" (없으면 배우, 둘 다 없으면 None)."""
+    return ((c.get("role") or c.get("actor") or "").split("/")[0]).strip() or None
 
 
 def show(work_dir: Path, meta: dict | None = None) -> dict:
@@ -216,6 +222,7 @@ def _assemble(work_dir: Path, meta: dict | None, cut_fixes: list[dict] | None, v
         _apply_voice(node["fields"], ln, voiced.get(ln["id"]), label_of({"a": ln["start_sec"], "b": ln["end_sec"]}, labels))
         _cut_at(cuts, ln["start_sec"])["children"].append(node)
 
+    _name_people(cuts, {char_id(c["tmdb_person_id"]): person_name(c) for c in meta.get("cast") or []})
     s = show(work_dir, meta)
     data = {
         "schema_version": SCHEMA_VERSION,
@@ -246,6 +253,19 @@ def _assemble(work_dir: Path, meta: dict | None, cut_fixes: list[dict] | None, v
 
 
 VISION_KEYS = ("desc", "action", "emotion", "intensity", "same_as_prev")
+
+
+def _name_people(cuts: list[dict], names: dict[str, str | None]) -> None:
+    """마지막 보정: 인물 id → {id, name} (장면 characters · 대사 on_screen · speaker). 이름은 출연진 배역 (모르면 null)."""
+    who = lambda cid: {"id": cid, "name": names.get(cid)}
+    for c in cuts:
+        c["fields"]["characters"] = [who(x) for x in c["fields"]["characters"]]
+        for ln in c["children"]:
+            f = ln["fields"]
+            f["on_screen"] = [who(x) for x in f["on_screen"]]
+            if f["speaker"]:
+                sp = f["speaker"]
+                f["speaker"] = {"id": sp["id"], "name": names.get(sp["id"]), "source": sp["source"], "score": sp["score"]}
 
 
 def _transition(t: dict | None) -> dict | None:

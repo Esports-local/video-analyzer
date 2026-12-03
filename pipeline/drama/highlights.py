@@ -175,7 +175,7 @@ def decide(data: dict, people: list[dict], answers: list[dict], p: dict | None =
             continue
         spans.append((start, end))
         in_span = [c for c in cuts if c["fields"]["from_sec"] < end and c["fields"]["to_sec"] > start]
-        chars = list(dict.fromkeys(x for c in in_span for x in c["fields"].get("characters") or []))
+        chars = list(dict.fromkeys(x["id"] for c in in_span for x in c["fields"].get("characters") or []))
         warnings = []
         if end - start < p["min_sec"]:
             warnings.append(f"{end - start:.0f}초, 짧음 ({p['min_sec']:.0f}초 미만)")

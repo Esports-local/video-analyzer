@@ -11,7 +11,7 @@ from tests.test_drama_bundle import META, make, stage
 
 def data_with_lines():
     """컷 3개(0~10, 10~19.5, 20~30), 대사 4개, 인물 char-10."""
-    cuts = [{"id": f"cut-{i}", "type": "cut", "fields": {"from_sec": a, "to_sec": b, "characters": ch},
+    cuts = [{"id": f"cut-{i}", "type": "cut", "fields": {"from_sec": a, "to_sec": b, "characters": [{"id": x, "name": None} for x in ch]},
              "children": [{"id": f"line-{n}", "type": "line",
                            "fields": {"from_sec": x, "to_sec": y, "text": t, "speaker": sp and {"id": sp, "source": "face", "score": 1.0}}}
                           for n, x, y, t, sp in lines]}

@@ -53,7 +53,8 @@ class DramaBundleTest(unittest.TestCase):
         self.assertEqual([c["fields"]["transition_in"] for c in cuts],
                          [None, {"id": "tr-001", "kind": "cut", "black": False, "source": "auto"},
                           {"id": "tr-002", "kind": "dissolve", "black": False, "source": "auto"}])
-        self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
+        hero = {"id": "char-10", "name": "주인공"}  # 마지막에 id 옆에 배역 이름
+        self.assertEqual([c["fields"]["characters"] for c in cuts], [[hero], [], [hero]])
         self.assertEqual([c["fields"]["vision"] for c in cuts], [None, None, None])
         self.assertEqual([[ln["id"] for ln in c["children"]] for c in cuts], [["line-001"], ["line-002"], []])  # 전환 구간 → 앞 장면
         ln = cuts[1]["children"][0]
@@ -97,7 +98,7 @@ class DramaBundleTest(unittest.TestCase):
         self.assertEqual([(c["fields"]["from_sec"], c["fields"]["to_sec"]) for c in cuts], [(0, 19.5), (20.0, 25.0), (25.0, 30)])
         self.assertEqual([(c["fields"]["transition_in"] or {}).get("id") for c in cuts], [None, "tr-002", None])  # 추가한 전환은 id 없음
         self.assertEqual([(c["fields"]["transition_in"] or {}).get("source") for c in cuts], [None, "auto", "human"])
-        self.assertEqual([c["fields"]["characters"] for c in cuts], [["char-10"], [], ["char-10"]])
+        self.assertEqual([[x["id"] for x in c["fields"]["characters"]] for c in cuts], [["char-10"], [], ["char-10"]])
         self.assertEqual([t["id"] for t in original], ["tr-001", "tr-002"])  # 컷 검수는 원래 전환
         self.assertEqual(again["segments"], d["segments"])
         self.assertEqual(len(plain["segments"]), 3)
@@ -112,7 +113,8 @@ class DramaBundleTest(unittest.TestCase):
             (root / "work" / "characters.json").write_text(json.dumps(chars))
             d = bundle.build(root, META)
         f1 = d["segments"][0]["children"][0]["fields"]  # 2~4초 대사 (앞뒤 0.5초 넓혀 1.5~4.5초): 3초에 char-10 혼자
-        self.assertEqual((f1["on_screen"], f1["speaker"]), (["char-10"], {"id": "char-10", "source": "face", "score": 0.33}))  # 검사 3번 중 1번 보임
+        self.assertEqual((f1["on_screen"], f1["speaker"]), ([{"id": "char-10", "name": "주인공"}],
+                                                            {"id": "char-10", "name": "주인공", "source": "face", "score": 0.33}))  # 검사 3번 중 1번 보임
         f2 = d["segments"][1]["children"][0]["fields"]
         self.assertEqual((f2["on_screen"], f2["speaker"]), ([], None))
 
@@ -129,9 +131,9 @@ class DramaBundleTest(unittest.TestCase):
             path.write_text(json.dumps(chars))
             d = bundle.build(root, META)
         f1 = d["segments"][0]["children"][0]["fields"]
-        self.assertEqual((f1["on_screen"], f1["speaker"]), (["char-10"], None))  # 단역은 on_screen 에 안 넣음
+        self.assertEqual(([x["id"] for x in f1["on_screen"]], f1["speaker"]), (["char-10"], None))  # 단역은 on_screen 에 안 넣음
         f2 = d["segments"][1]["children"][0]["fields"]
-        self.assertEqual((f2["on_screen"], f2["speaker"]), (["char-10", "char-30"], None))  # 두 사람
+        self.assertEqual((f2["on_screen"], f2["speaker"]), ([{"id": "char-10", "name": "주인공"}, {"id": "char-30", "name": None}], None))  # 출연진에 없으면 이름 null  # 두 사람
 
 
     def test_no_meta_no_segments(self):

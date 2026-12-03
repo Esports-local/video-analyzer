@@ -20,6 +20,7 @@ import math
 from pathlib import Path
 
 from pipeline import llm, media
+from pipeline.drama import bundle
 from pipeline.io import save_stage, stage_path
 from pipeline.schema import VlmCut, VlmResult
 
@@ -77,8 +78,6 @@ RESPONSE_SCHEMA = {
 
 def run(video: Path, work_dir: Path, params: dict | None = None, client=None) -> Path:
     """work/vlm.json 을 만든다. segments 결과가 있어야 한다 (대사·인물은 있으면 쓴다)."""
-    from pipeline.drama import bundle
-
     p = {**DEFAULT_PARAMS, **(params or {})}
     if not stage_path(work_dir, "segments").exists():
         raise FileNotFoundError("vlm 은 work/segments.json 이 필요합니다 (segments 단계 먼저)")
@@ -173,7 +172,7 @@ def _params(p: dict) -> dict:
 
 def _name(c: dict) -> str:
     """배역 이름 "이가경 / 금서희" → "이가경" (없으면 배우)."""
-    return ((c.get("role") or c.get("actor") or "").split("/")[0]).strip()
+    return bundle.person_name(c) or ""
 
 
 def show_text(s: dict, people: list[dict], names: dict[str, str]) -> str:
@@ -212,7 +211,7 @@ def _lines(cut: dict, names: dict[str, str]) -> list[str]:
 def _cut_info(cut: dict, names: dict[str, str]) -> dict:
     """컷마다 보내는 정보 (cut_id 빼고). 열쇠도 이것으로 만든다."""
     f = cut["fields"]
-    who = [names[c] for c in f.get("characters") or [] if names.get(c)]
+    who = [names[c["id"]] for c in f.get("characters") or [] if names.get(c["id"])]
     a, b = float(f["from_sec"]), float(f["to_sec"])  # 10 과 10.0 이 다른 열쇠가 되지 않게
     return {"t": round(a, 1), "d": round(b - a, 1), "who": who, "lines": _lines(cut, names)}
 

@@ -31,8 +31,8 @@
       "description": "이 장면으로 들어온 전환 {id(cuts.json, 사람이 추가했으면 null), kind cut · dissolve · wipe, black, source auto · human}. 영상 시작이면 null"
      },
      "characters": {
-      "type": "list[string]",
-      "description": "이 장면에 얼굴이 나온 인물 id (char-<TMDB 배우 id>)"
+      "type": "list[object]",
+      "description": "이 장면에 얼굴이 나온 인물 [{id(char-<TMDB 배우 id>), name}]"
      },
      "vision": {
       "type": "object",
@@ -73,11 +73,11 @@
      },
      "speaker": {
       "type": "object",
-      "description": "말한 사람 {id, source human · voice · face, score 0~1}. 모르면 null"
+      "description": "말한 사람 {id, name, source human · voice · face, score 0~1}. 모르면 null"
      },
      "on_screen": {
-      "type": "list[string]",
-      "description": "대사가 나오는 동안 화면에 있던 인물 id"
+      "type": "list[object]",
+      "description": "대사가 나오는 동안 화면에 있던 인물 [{id, name}]"
      },
      "voice_group": {
       "type": "string",
@@ -97,7 +97,10 @@
     "to_sec": 9.4,
     "transition_in": null,
     "characters": [
-     "char-910001"
+     {
+      "id": "char-910001",
+      "name": "윤하진"
+     }
     ],
     "vision": {
      "desc": "윤하진이 어두운 서재에서 서랍을 뒤진다",
@@ -119,11 +122,15 @@
       "subtitle": null,
       "speaker": {
        "id": "char-910001",
+       "name": "윤하진",
        "source": "voice",
        "score": 0.91
       },
       "on_screen": [
-       "char-910001"
+       {
+        "id": "char-910001",
+        "name": "윤하진"
+       }
       ],
       "voice_group": "voice-01"
      }
@@ -147,11 +154,15 @@
       "subtitle": null,
       "speaker": {
        "id": "char-910002",
+       "name": "강태오",
        "source": "voice",
        "score": 0.64
       },
       "on_screen": [
-       "char-910001"
+       {
+        "id": "char-910001",
+        "name": "윤하진"
+       }
       ],
       "voice_group": "voice-02"
      }
@@ -171,8 +182,14 @@
      "source": "auto"
     },
     "characters": [
-     "char-910002",
-     "char-910001"
+     {
+      "id": "char-910002",
+      "name": "강태오"
+     },
+     {
+      "id": "char-910001",
+      "name": "윤하진"
+     }
     ],
     "vision": {
      "desc": "강태오가 문간에서 윤하진을 붙잡는다",
@@ -197,11 +214,15 @@
       },
       "speaker": {
        "id": "char-910002",
+       "name": "강태오",
        "source": "face",
        "score": 0.83
       },
       "on_screen": [
-       "char-910002"
+       {
+        "id": "char-910002",
+        "name": "강태오"
+       }
       ],
       "voice_group": "voice-02"
      }
@@ -217,8 +238,14 @@
       "subtitle": null,
       "speaker": null,
       "on_screen": [
-       "char-910002",
-       "char-910001"
+       {
+        "id": "char-910002",
+        "name": "강태오"
+       },
+       {
+        "id": "char-910001",
+        "name": "윤하진"
+       }
       ],
       "voice_group": null
      }
@@ -238,9 +265,18 @@
      "source": "auto"
     },
     "characters": [
-     "char-910003",
-     "char-910002",
-     "char-910001"
+     {
+      "id": "char-910003",
+      "name": "민지아"
+     },
+     {
+      "id": "char-910002",
+      "name": "강태오"
+     },
+     {
+      "id": "char-910001",
+      "name": "윤하진"
+     }
     ],
     "vision": {
      "desc": "민지아가 들어서고 순사들이 몰려온다",
@@ -262,11 +298,15 @@
       "subtitle": null,
       "speaker": {
        "id": "char-910003",
+       "name": "민지아",
        "source": "face",
        "score": 0.77
       },
       "on_screen": [
-       "char-910003"
+       {
+        "id": "char-910003",
+        "name": "민지아"
+       }
       ],
       "voice_group": "voice-03"
      }

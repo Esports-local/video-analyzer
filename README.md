@@ -8,8 +8,8 @@ LoL 중계 분석 → 숏폼 프로젝트의 **분석 파이프라인**. 중계 
 | 레포 | 역할 | 포트 |
 |---|---|---|
 | **video-analyzer** (여기) | 분석 파이프라인 (영상 → 경기 데이터 → 숏폼 렌더), FastAPI | :8001 |
-| [video-api](https://github.com/Esports-local/video-api) | 저장 · 검수 · 숏폼 요청, ui 에 데이터 제공 | :8002 |
-| [video-ui](https://github.com/Esports-local/video-ui) | 화면 (Django 템플릿, DB 없음) | :8000 |
+| [video-api](https://github.com/Video-local/video-api) | 저장 · 검수 · 숏폼 요청, ui 에 데이터 제공 | :8002 |
+| [video-ui](https://github.com/Video-local/video-ui) | 화면 (Django 템플릿, DB 없음) | :8000 |
 
 ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 video-api 에 있다.
 
