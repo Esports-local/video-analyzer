@@ -27,6 +27,8 @@ pyclipper==1.4.0
 PyYAML==6.0.3
 shapely==2.2.0
 six==1.17.0
+# voice (목소리 묶기): scipy 계층 군집
+scipy==1.18.1
 
 # --- 아래는 로컬 CPU 이미지에서 빌드·실행 확인 (2026-11-11). GPU 이미지는 별도 확인 ---
 # asr: faster-whisper (Silero VAD 내장). 모델은 첫 실행 때 HF_HOME 캐시에 받음
