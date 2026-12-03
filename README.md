@@ -1,6 +1,6 @@
 # video-analyzer
 
-LoL 중계 분석 → 숏폼 프로젝트의 **분석 파이프라인**. 중계 영상에서 경기 정보 · 화면 OCR · 해설 받아쓰기로 시간별 경기 데이터를 만들고, 숏폼 후보를 고르고, 숏폼을 렌더한다. video-api 가 HTTP(:8001)로 부른다.
+LoL 중계와 드라마에서 볼 장면을 골라 숏폼을 만드는 프로젝트의 **분석 파이프라인**. 장르에 맞게 영상을 읽어 추천 장면을 고르고, 고른 장면을 세로 숏폼으로 렌더한다. video-api 가 HTTP(:8001)로 부른다.
 
 **하지 않는 일**: 결과 저장·검수·화면은 video-api / video-ui. 이 레포는 결과를 `outputs/<영상>/` 파일로만 남긴다.
 
@@ -18,6 +18,9 @@ ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 vid
 - 단계별 상세 동작·파라미터·작업 규칙: [`CLAUDE.md`](CLAUDE.md)
 
 ## 단계 (`pipeline/stages.py`, 결과는 `outputs/<영상>/work/<단계>.json`)
+장르마다 돌리는 단계는 `pipeline/genres.py`에 정의한다.
+
+### LoL 중계
 | 단계 | 내용 |
 |---|---|
 | header | op.gg 경기·세트 + Data Dragon → 팀·선수·챔피언·밴·결과, op.gg 세트 기록(킬·오브젝트 시각). 영상 안 읽음 |
@@ -29,7 +32,18 @@ ui → api → analyzer 순서로만 부른다. 같이 띄우는 compose 는 vid
 | context | 시계(영상 초 ↔ 경기 시각), 구간, 이벤트 태그(first_blood · multikill · teamfight), 초 단위 신호 |
 | shorts | 숏폼 후보: 컷을 해설로 이어 장면으로 묶고 킬·오브젝트 있는 장면을 고름, 이벤트별 클립. 순위·제목은 LLM(Gemini) + 코드 검사 |
 
-끝나면 `outputs/<영상>/analyzer.json`(시간순 트리)으로 묶는다. LLM 은 shorts 순위·제목과 모음 요청 글 해석(`pipeline/shorts/query.py`)에만 쓴다.
+### 드라마
+| 단계 | 내용 |
+|---|---|
+| header | TMDB 작품·출연진·배우 사진 |
+| preprocess, segments, asr | LoL 과 같은 단계. 화면 종류 규칙은 쓰지 않고 장면만 나눈다 |
+| subtitles | 화면 자막 OCR |
+| characters | 얼굴을 묶고 TMDB 출연진 사진과 맞춤 |
+| voice | 목소리가 비슷한 대사를 묶어 말한 사람을 붙임. 근거가 부족하면 비워 둠 |
+| vlm | 컷마다 화면 설명 (Gemini 에 이미지를 보냄) |
+| highlights | 대사를 읽고 추천 장면을 고름 (Gemini) + 코드 검사 |
+
+끝나면 `outputs/<영상>/analyzer.json`으로 묶는다. 드라마는 옆 파일(show · faces · cuts · highlights · run.json)도 만든다. LLM(Gemini)은 LoL 순위·제목과 요청 글 해석, 드라마 vlm·highlights 에 쓴다.
 
 숏폼 렌더(`pipeline/shorts/render.py`)는 단계가 아니라 요청마다: 고른 구간 → 1080x1920 mp4 (위 제목, 가운데 화면, 자막. 원본 소리 그대로) → `outputs/<영상>/shorts/<key>.mp4`.
 
@@ -53,4 +67,4 @@ python -m pipeline /data/game.mp4 --only header,preprocess,segments,roi_ocr,asr,
   --set header.match=32655 --set header.set=1 [--start-sec 900 --max-sec 600]
 ```
 
-중계 영상은 연구용으로 로컬에서만 쓰고 레포에 올리지 않는다 (`*.mp4`, `data/`, `outputs/`는 git 제외).
+원본 영상과 만든 숏폼은 비상업 개인 연구용으로만 쓰고 공개·배포하지 않으며 레포에 올리지 않는다. 드라마 vlm 단계는 컷 이미지를, 추천 장면 단계는 대사를 Gemini 에 보낸다 (`*.mp4`, `data/`, `outputs/`는 git 제외).
