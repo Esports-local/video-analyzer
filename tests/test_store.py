@@ -74,49 +74,44 @@ class StoreTest(unittest.TestCase):
             "faces.json": {"faces": []}, "show.json": {}, "notes.json": {},
             "work/asr.json": {}, "work/job.log": b"log", "work/audio.wav": b"big",
             "faces/F1/5.0.jpg": b"jpg"})
-        self.s3.objects["raw/ep1/faces/F9/old.jpg"] = b"old"  # 지난 분석의 얼굴
         m = store.publish(d, "drama")
-        self.assertEqual(m["bundle_key"], "drama/100일의-거짓말/ep01/ep1/analyzer.json")  # 끝 칸은 영상 이름
+        run = m["run"]
+        self.assertRegex(run, r"^[0-9a-f]{4}$")  # 실행 하나 = 4자리 해시 폴더
+        self.assertEqual(m["bundle_key"], f"drama/100일의-거짓말/ep01/ep1/{run}/analyzer.json")  # <영상>/<실행>/
+        self.assertEqual(m["raw_prefix"], f"raw/ep1/{run}/")
         keys = set(self.s3.objects)
-        self.assertIn("drama/100일의-거짓말/ep01/ep1/analyzer.json", keys)
-        self.assertFalse(any("/history/" in k for k in keys))
-        self.assertIn("config/genres.json", keys)  # 결과를 올릴 때 장르 정의도 다시 쓴다  # 처음이면 남길 것이 없다
-        for k in ("raw/ep1/faces.json", "raw/ep1/show.json", "raw/ep1/work/asr.json", "raw/ep1/work/job.log",
-                  "raw/ep1/faces/F1/5.0.jpg", "raw/ep1/manifest.json"):
-            self.assertIn(k, keys)
-        self.assertNotIn("raw/ep1/work/audio.wav", keys)  # 큰 중간 파일은 안 올림
-        self.assertNotIn("raw/ep1/notes.json", keys)      # 장르 옆 파일 목록에 없는 파일
-        self.assertNotIn("raw/ep1/faces/F9/old.jpg", keys)
-        self.assertNotIn("raw/ep1/analyzer.json", keys)   # analyzer.json 은 장르별 위치에만
+        self.assertIn("config/genres.json", keys)  # 결과를 올릴 때 장르 정의도 다시 쓴다
+        for k in ("faces.json", "show.json", "work/asr.json", "work/job.log", "faces/F1/5.0.jpg"):
+            self.assertIn(f"raw/ep1/{run}/{k}", keys)
+        self.assertIn("raw/ep1/manifest.json", keys)  # manifest 는 영상마다 한 곳 (api 가 찾는 곳)
+        self.assertNotIn(f"raw/ep1/{run}/work/audio.wav", keys)  # 큰 중간 파일은 안 올림
+        self.assertNotIn(f"raw/ep1/{run}/notes.json", keys)      # 장르 옆 파일 목록에 없는 파일
+        self.assertNotIn(f"raw/ep1/{run}/analyzer.json", keys)   # analyzer.json 은 장르별 위치에만
         self.assertEqual(json.loads(self.s3.objects["raw/ep1/manifest.json"])["bundle_key"], m["bundle_key"])
-        self.assertIsNone(m["review_key"])
-        history = lambda: sorted(k for k in self.s3.objects if k.startswith("drama/100일의-거짓말/ep01/ep1/history/"))  # noqa: E731
-        # 같은 내용을 다시 올리면 남길 것이 없다
-        store.publish(d, "drama")
-        self.assertEqual(history(), [])
-        # 내용이 바뀌면 이전 analyzer.json 은 history/analyzer-<시각>.json 으로 남는다
-        before = self.s3.objects[m["bundle_key"]]
-        (d / "analyzer.json").write_text(json.dumps({"header": {"show": {"name": "100일의 거짓말", "episode": 1}}, "v": 2}))
-        store.publish(d, "drama")
-        self.assertEqual(len(history()), 1)
-        self.assertTrue(history()[0].split("/history/")[1].startswith("analyzer-"))
-        self.assertEqual(self.s3.objects[history()[0]], before)
 
-    def test_review_goes_to_separate_file(self):
-        """사람 수정(cut_fixes · speaker_labels)이 들어간 분석은 analyzer_review.json 에만, 원본 analyzer.json 은 그대로 (12-04)."""
-        d = write(Path(self.tmp.name), "ep2", {"analyzer.json": {"header": {"show": {"name": "작품", "episode": 2}}, "v": "원본"}, "work/job.json": {"genre": "drama", "context": {}}})
+    def test_rerun_makes_new_run_folder(self):
+        """같은 영상을 다시 분석하면 새 실행 폴더에 쓰고 예전 실행은 그대로, manifest runs 는 시간순 (12-04)."""
+        d = write(Path(self.tmp.name), "ep2", {"analyzer.json": {"header": {"show": {"name": "작품", "episode": 2}}, "v": 1},
+                                               "cuts.json": {"v": 1}})
         first = store.publish(d, "drama")
-        original = self.s3.objects[first["bundle_key"]]
-        (d / "work" / "job.json").write_text(json.dumps({"genre": "drama", "context": {"speaker_labels": [{"start_sec": 1, "end_sec": 2, "speaker": "char-1"}]}}))
-        (d / "analyzer.json").write_text(json.dumps({"header": {"show": {"name": "작품", "episode": 2}}, "v": "수정본"}))
-        m = store.publish(d, "drama")
-        self.assertEqual(m["review_key"], "drama/작품/ep02/ep2/analyzer_review.json")
-        self.assertEqual(self.s3.objects[m["bundle_key"]], original)  # 원본은 안 건드림
-        self.assertEqual(json.loads(self.s3.objects[m["review_key"]])["v"], "수정본")
-        # 사람 수정 없이 다시 돌리면 원본 쪽만 바뀌고 수정본 위치는 manifest 에 남는다
-        (d / "work" / "job.json").write_text(json.dumps({"genre": "drama", "context": {"cut_fixes": None, "speaker_labels": []}}))
-        m = store.publish(d, "drama")
-        self.assertEqual(m["review_key"], "drama/작품/ep02/ep2/analyzer_review.json")
+        before = dict(self.s3.objects)
+        (d / "analyzer.json").write_text(json.dumps({"header": {"show": {"name": "작품", "episode": 2}}, "v": 2}))
+        (d / "cuts.json").write_text(json.dumps({"v": 2}))
+        second = store.publish(d, "drama")
+        self.assertNotEqual(first["run"], second["run"])
+        for k, v in before.items():  # 예전 실행의 파일은 하나도 안 바뀜 (manifest · 장르 정의만 다시 씀)
+            if k not in ("raw/ep2/manifest.json", "config/genres.json"):
+                self.assertEqual(self.s3.objects[k], v, k)
+        self.assertEqual(json.loads(self.s3.objects[second["bundle_key"]])["v"], 2)
+        self.assertEqual(json.loads(self.s3.objects[second["raw_prefix"] + "cuts.json"])["v"], 2)  # 옆 파일도 그 실행 폴더에
+        self.assertEqual([r["run"] for r in second["runs"]], [first["run"], second["run"]])  # 시간순
+
+    def test_run_id_avoids_taken(self):
+        from datetime import datetime, timezone
+
+        at = datetime(2026, 12, 4, tzinfo=timezone.utc)
+        a = store.run_id("v", at, set())
+        self.assertNotEqual(store.run_id("v", at, {a}), a)
 
     def test_lol_key_and_unsorted(self):
         h = {"context": {"match": {"league": "LCK", "name": "Grand final: GEN vs HLE", "year": 2026, "set": 1}}}
@@ -129,6 +124,12 @@ class StoreTest(unittest.TestCase):
         store.publish_genres()
         body = json.loads(self.s3.objects["config/genres.json"])
         self.assertEqual([g["key"] for g in body["genres"]], ["lol", "drama"])
+
+    def test_no_bundle_this_run(self):
+        """이번 실행이 analyzer.json 을 못 만들었으면 예전 실행 것을 이번 결과처럼 알리지 않는다 (코드 리뷰 12-04)."""
+        m = store.publish(write(Path(self.tmp.name), "g3", {"work/job.log": b"log"}), "lol")
+        self.assertIsNone(m["bundle_key"])
+        self.assertIn(m["raw_prefix"] + "work/job.log", self.s3.objects)
 
 
 if __name__ == "__main__":

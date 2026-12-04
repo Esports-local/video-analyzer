@@ -1,16 +1,14 @@
 """분석 결과를 MinIO(S3 호환)에 올린다. analyzer 의 일은 여기서 끝난다 (api 는 MinIO 에서 읽는다, 12-04).
 
 버킷 구조 (버킷 S3_BUCKET, 기본 vod):
-    raw/<영상 이름>/                중간 결과를 파일마다 따로
+    raw/<영상 이름>/manifest.json        {genre, run, bundle_key, raw_prefix, files, uploaded_at, runs[시간순]} — api 는 이것으로
+                                     가장 최근 실행의 위치를 안다
+    raw/<영상 이름>/<실행>/            실행 하나(4자리 해시)의 중간 결과를 파일마다 따로. 다시 분석하면 새 실행 폴더 (덮어쓰지 않음)
         work/<단계>.json, work/job.log   단계 결과·실행 기록 (audio.wav 같은 큰 중간 파일은 안 올림)
         <옆 파일>.json                   드라마 show · faces · cuts · highlights · run (장르 정의 side_files)
         scene_index.json                 검색용 장면 목록 (있으면)
         faces/<F#>/<시각>.jpg            드라마 얼굴 썸네일
-        manifest.json                    {genre, bundle_key, review_key, files, uploaded_at} — api 는 이것으로 결과 위치를 안다
-    lol/<리그>/<경기>/<세트>/<영상>/ · drama/<작품>/<회차>/<영상>/   (genres.bundle_key 의 폴더)
-        analyzer.json                    원본: 사람 수정 없이 분석한 결과
-        analyzer_review.json             수정본: 사람 수정(context 의 cut_fixes · speaker_labels)을 넣어 분석한 결과. api 는 있으면 이것을 읽는다
-        history/<파일 이름>-<UTC 시각>.json   다시 올리기 전 내용 (내용이 바뀔 때만 복사, 덮어써도 사라지지 않음)
+    lol/<리그>/<경기>/<세트>/<영상>/<실행>/analyzer.json · drama/<작품>/<회차>/<영상>/<실행>/analyzer.json   최종 analyzer.json
     shorts/<key>.mp4                숏폼 (api/shorts 워커가 올림)
     config/genres.json              장르 정의 (genres.export, 서버 시작할 때)
 
@@ -96,87 +94,66 @@ def raw_files(work_dir: Path, genre: str) -> list[Path]:
 
 
 def publish(work_dir: Path, genre: str) -> dict:
-    """work_dir(outputs/<영상>)의 결과를 올린다: 중간 결과 → raw/<영상>/, analyzer.json → 장르별 위치, manifest.
+    """work_dir(outputs/<영상>)의 결과를 이번 실행 폴더(4자리 해시)에 올린다. 아무것도 덮어쓰지 않는다 (12-04).
 
-    사람 수정이 들어간 분석(work/job.json context 의 cut_fixes · speaker_labels)은 analyzer_review.json 에, 아니면 analyzer.json 에
-    쓴다: 원본은 사람 수정으로 덮이지 않는다 (12-04). 같은 파일을 다시 쓰면 이전 내용은 history/ 로 복사해 남긴다.
-    얼굴 썸네일은 다시 분석하면 바뀌므로 raw/<영상>/faces/ 를 먼저 지운다.
-    돌려주는 값 = manifest {genre, work_name, bundle_key, review_key, raw_prefix, files, uploaded_at}.
+    중간 결과·옆 파일·얼굴 → raw/<영상>/<실행>/, analyzer.json → <장르별 위치>/<영상>/<실행>/analyzer.json.
+    한 실행의 파일은 한 폴더에만 있어 서로 다른 분석의 파일이 섞이지 않는다. 실행 순서는 raw/<영상>/manifest.json 의
+    runs (시간순)에 적고, api 는 manifest 의 맨 위 칸(가장 최근 실행)을 읽는다.
+    돌려주는 값 = manifest {genre, work_name, run, bundle_key, raw_prefix, files, uploaded_at, runs}.
     """
     work_dir = Path(work_dir)
     work_name = work_dir.name
     bundle_path = work_dir / "analyzer.json"
     data = json.loads(bundle_path.read_text(encoding="utf-8")) if bundle_path.exists() else {}
-    key = genres.bundle_key(genre, data.get("header") or {}, work_name)
-    review_key = key.rsplit("/", 1)[0] + "/" + REVIEW_NAME
-    target = review_key if reviewed(work_dir) else key
-    prefix = raw_prefix(work_name)
     ensure_bucket()
     publish_genres()  # 시작할 때 못 썼어도(저장소가 늦게 뜸) 분석이 끝날 때마다 다시 쓴다
-    if (work_dir / "faces").is_dir():
-        delete_prefix(prefix + "faces/")
+    now = datetime.now(timezone.utc)
+    previous = (get_json(manifest_key(work_name)) or {}).get("runs") or []
+    run = run_id(work_name, now, {r["run"] for r in previous})
+    prefix = f"{raw_prefix(work_name)}{run}/"
     uploaded = []
     for path in raw_files(work_dir, genre):
         rel = path.relative_to(work_dir).as_posix()
         put_file(path, prefix + rel)
         uploaded.append(rel)
-    if data:
-        keep_previous(target, bundle_path.read_bytes())
-        put_file(bundle_path, target)
-    manifest = {"genre": genre, "work_name": work_name, "bundle_key": key if exists(key) else None,
-                "review_key": review_key if exists(review_key) else None, "raw_prefix": prefix,
-                "files": uploaded, "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    put_json(manifest, prefix + "manifest.json")
+    key = None
+    if data:  # 이번 실행이 analyzer.json 을 못 만들었으면 예전 실행 것을 이번 결과처럼 알리지 않는다
+        folder = genres.bundle_key(genre, data.get("header") or {}, work_name).rsplit("/", 1)[0]
+        key = f"{folder}/{run}/analyzer.json"
+        put_file(bundle_path, key)
+    at = now.isoformat(timespec="seconds")
+    runs = [*previous, {"run": run, "uploaded_at": at, "bundle_key": key, "raw_prefix": prefix}]
+    manifest = {"genre": genre, "work_name": work_name, "run": run, "bundle_key": key, "raw_prefix": prefix,
+                "files": uploaded, "uploaded_at": at, "runs": runs}
+    put_json(manifest, manifest_key(work_name))
     (work_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    log.info("MinIO 에 올림: %s (%d개) · %s", prefix, len(uploaded), target if data else "-")
+    log.info("MinIO 에 올림: 실행 %s · %s (%d개) · %s", run, prefix, len(uploaded), key or "-")
     return manifest
 
 
-REVIEW_NAME = "analyzer_review.json"
+def manifest_key(work_name: str) -> str:
+    return f"{raw_prefix(work_name)}manifest.json"
 
 
-def reviewed(work_dir: Path) -> bool:
-    """이번 분석에 사람 수정(고친 컷 cut_fixes · 정한 말한 사람 speaker_labels)이 들어갔는지. work/job.json context 로 본다."""
-    path = Path(work_dir) / "work" / "job.json"
-    ctx = (json.loads(path.read_text(encoding="utf-8")).get("context") or {}) if path.exists() else {}
-    return bool(ctx.get("cut_fixes") or ctx.get("speaker_labels"))
+def run_id(work_name: str, at: datetime, taken: set[str]) -> str:
+    """실행 하나의 이름: 영상 이름 + 올린 시각(마이크로초)의 해시 앞 4자리. 같은 영상의 예전 실행과 겹치면 다시 만든다.
+    해시는 순서가 없으므로 순서는 manifest runs 에 시간순으로 둔다."""
+    import hashlib
+
+    for n in range(1000):
+        h = hashlib.sha1(f"{work_name}|{at.isoformat()}|{n}".encode()).hexdigest()[:4]
+        if h not in taken:
+            return h
+    raise RuntimeError(f"실행 이름을 못 만듦: {work_name}")
 
 
-def exists(key: str) -> bool:
+def get_json(key: str) -> dict | None:
     from botocore.exceptions import ClientError
 
     try:
-        client().head_object(Bucket=bucket(), Key=key)
-    except ClientError:
-        return False
-    return True
-
-
-def keep_previous(key: str, new: bytes | None = None) -> str | None:
-    """key 에 이미 파일이 있고 내용이 new 와 다르면 같은 폴더 history/<파일 이름>-<UTC 시각>.json 으로 복사한다.
-    복사한 key (없었거나 내용이 같으면 None). 시각은 마이크로초까지 (같은 초에 두 번 올려도 겹치지 않게)."""
-    from botocore.exceptions import ClientError
-
-    c = client()
-    try:
-        old = c.get_object(Bucket=bucket(), Key=key)["Body"].read()
+        return json.loads(client().get_object(Bucket=bucket(), Key=key)["Body"].read())
     except ClientError:
         return None
-    if new is not None and old == new:
-        return None
-    folder, name = key.rsplit("/", 1)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    dest = f"{folder}/history/{name.removesuffix('.json')}-{stamp}.json"
-    c.copy_object(Bucket=bucket(), Key=dest, CopySource={"Bucket": bucket(), "Key": key})
-    return dest
-
-
-def delete_prefix(prefix: str) -> None:
-    s3 = client()
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket(), Prefix=prefix):
-        keys = [{"Key": o["Key"]} for o in page.get("Contents") or []]
-        if keys:
-            s3.delete_objects(Bucket=bucket(), Delete={"Objects": keys})
 
 
 def publish_genres() -> None:

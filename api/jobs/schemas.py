@@ -63,4 +63,4 @@ class JobState(BaseModel):
     current_stage: str | None = None
     elapsed_sec: float = 0.0
     error: str | None = None
-    bundle_key: str | None = None  # 끝났을 때 MinIO 의 최종 analyzer.json (raw/<work_name>/manifest.json 과 같음)
+    bundle_key: str | None = None  # 끝났을 때 이번 작업이 MinIO 에 쓴 analyzer.json (실행 폴더 <영상>/<4자리 해시>/, manifest bundle_key)

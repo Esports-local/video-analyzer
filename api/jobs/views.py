@@ -172,7 +172,7 @@ def _state(job: Job) -> JobState:
     manifest = job.log_path.parent.parent / "manifest.json"  # pipeline/store.publish 가 남김
     bundle_key = None
     if code is not None and manifest.exists() and manifest.stat().st_mtime >= job.created_at:
-        bundle_key = json.loads(manifest.read_text(encoding="utf-8")).get("bundle_key")
+        bundle_key = json.loads(manifest.read_text(encoding="utf-8")).get("bundle_key")  # 이번 작업 실행 폴더의 analyzer.json
     return JobState(job_id=job.spec.job_id, bundle_key=bundle_key, video=job.spec.video, genre=job.spec.genre, work_name=Path(job.spec.video).stem,
                     stages=job.spec.stages, status=status, current_stage=job.current_stage,
                     elapsed_sec=round((job.ended or time.monotonic()) - job.started, 1), error=job.error)
