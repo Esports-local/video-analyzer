@@ -114,7 +114,8 @@ class FailedStageTest(unittest.TestCase):
             stage(Path(work_dir) / "work", name, {"duration_sec": 30})
             return Path(work_dir) / "work" / f"{name}.json"
 
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(st, "run_stage", side_effect=fake):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(st, "run_stage", side_effect=fake), \
+                mock.patch("pipeline.store.enabled", return_value=False):  # 진짜 MinIO 에 올리지 않게
             with self.assertRaises(RuntimeError):
                 st.run_pipeline(Path(tmp) / "g.mp4", out_root=tmp, stages=["preprocess", "segments"])
             d = json.loads((Path(tmp) / "g" / "analyzer.json").read_text())
