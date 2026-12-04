@@ -84,7 +84,7 @@ def raw_prefix(work_name: str) -> str:
 
 
 def raw_files(work_dir: Path, genre: str) -> list[Path]:
-    """raw/<영상>/ 에 올릴 파일 (work_dir 기준 상대 경로로 키를 만든다)."""
+    """raw/<영상>/<실행>/ 에 올릴 파일 (work_dir 기준 상대 경로로 키를 만든다)."""
     files = [p for p in sorted((work_dir / "work").glob("*")) if p.is_file() and p.suffix in WORK_SUFFIXES]
     names = [*genres.GENRES.get(genre, {}).get("side_files", []), "scene_index"]
     files += [work_dir / f"{n}.json" for n in names if (work_dir / f"{n}.json").is_file()]

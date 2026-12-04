@@ -220,7 +220,7 @@ def write_bundle(work_dir: Path, genre: str | None = None) -> Path:
         out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     from pipeline import scene_index
 
-    scene_index.write(work_dir, genre)  # 검색용 장면 목록 (raw/<영상>/scene_index.json 으로 같이 올라감)
+    scene_index.write(work_dir, genre)  # 검색용 장면 목록 (raw/<영상>/<실행>/scene_index.json 으로 같이 올라감)
     return out
 
 

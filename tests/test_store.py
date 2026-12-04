@@ -1,4 +1,4 @@
-"""결과 올리기 (pipeline/store.py): raw/<영상>/ 에 파일마다, 최종 analyzer.json 은 장르별 위치. 진짜 S3 는 안 부른다."""
+"""결과 올리기 (pipeline/store.py): 분석 한 번(실행, 4자리 해시)마다 raw/<영상>/<실행>/ 에 파일마다, 최종 analyzer.json 은 장르별 위치/<영상>/<실행>/. 진짜 S3 는 안 부른다."""
 
 import json
 import tempfile

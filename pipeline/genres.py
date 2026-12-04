@@ -49,7 +49,7 @@ GENRES: dict[str, dict] = {
         "apply_stages": ["context", "shorts"],  # 컷 검수 "숏폼에 반영" 때 다시 돌리는 단계
         "shorts": {"layout": "lol", "pre_sec": 6.0, "post_sec": 4.0},  # 숏폼 화면 구성 · 이벤트 앞뒤 여유 (초)
         "schema_major": 2,   # analyzer.json schema_version 앞자리 (pipeline/game/bundle.py)
-        "side_files": [],    # analyzer.json 옆 파일 (raw/<영상>/ 에 같이 올림)
+        "side_files": [],    # analyzer.json 옆 파일 (raw/<영상>/<실행>/ 에 같이 올림)
         "storage": "lol/{league}/{match}/{set}",  # MinIO 의 최종 analyzer.json 위치 (bundle_key)
         # 장면 검색 값 목록 (pipeline/scene_index.py 가 만들고 api 장면 검색이 조건 검사에 씀). 장면 = 이벤트 (shorts 클립 구간)
         "scene_vocab": {"action": ["kill", "objective", "tower"],

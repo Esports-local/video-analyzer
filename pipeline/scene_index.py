@@ -2,7 +2,7 @@
 
 장면 하나 = {id, start, end, people[{name, role, ...}], action, tags[], group, text, source}
 장르마다 다른 것은 칸이 아니라 칸에 들어갈 수 있는 값(장르 정의 scene_vocab)이다.
-analyzer 는 목록을 만들어 raw/<영상>/scene_index.json 으로 올리기만 한다. 검색(문장 → 조건 → 장면)은 api 가 한다.
+analyzer 는 목록을 만들어 raw/<영상>/<실행>/scene_index.json 으로 올리기만 한다. 검색(문장 → 조건 → 장면)은 api 가 한다.
 
 새 장르는 BUILDERS 에 analyzer.json → 장면 목록 함수 하나와 genres.py scene_vocab 만 더한다.
 
