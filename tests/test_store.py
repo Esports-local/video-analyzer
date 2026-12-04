@@ -30,6 +30,14 @@ class FakeS3:
                 yield {"Contents": [{"Key": k} for k in fake.objects if k.startswith(Prefix)]}
         return P()
 
+    def head_object(self, Bucket, Key):
+        if Key not in self.objects:
+            from botocore.exceptions import ClientError
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+
+    def copy_object(self, Bucket, Key, CopySource):
+        self.objects[Key] = self.objects[CopySource["Key"]]
+
     def delete_objects(self, Bucket, Delete):
         for o in Delete["Objects"]:
             self.objects.pop(o["Key"], None)
@@ -63,9 +71,11 @@ class StoreTest(unittest.TestCase):
             "faces/F1/5.0.jpg": b"jpg"})
         self.s3.objects["raw/ep1/faces/F9/old.jpg"] = b"old"  # 지난 분석의 얼굴
         m = store.publish(d, "drama")
-        self.assertEqual(m["bundle_key"], "drama/100일의-거짓말/ep01/analyzer.json")
+        self.assertEqual(m["bundle_key"], "drama/100일의-거짓말/ep01/ep1/analyzer.json")  # 끝 칸은 영상 이름
         keys = set(self.s3.objects)
-        self.assertIn("drama/100일의-거짓말/ep01/analyzer.json", keys)
+        self.assertIn("drama/100일의-거짓말/ep01/ep1/analyzer.json", keys)
+        self.assertFalse(any("/history/" in k for k in keys))
+        self.assertIn("config/genres.json", keys)  # 결과를 올릴 때 장르 정의도 다시 쓴다  # 처음이면 남길 것이 없다
         for k in ("raw/ep1/faces.json", "raw/ep1/show.json", "raw/ep1/work/asr.json", "raw/ep1/work/job.log",
                   "raw/ep1/faces/F1/5.0.jpg", "raw/ep1/manifest.json"):
             self.assertIn(k, keys)
@@ -74,10 +84,19 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("raw/ep1/faces/F9/old.jpg", keys)
         self.assertNotIn("raw/ep1/analyzer.json", keys)   # analyzer.json 은 장르별 위치에만
         self.assertEqual(json.loads(self.s3.objects["raw/ep1/manifest.json"])["bundle_key"], m["bundle_key"])
+        # 다시 올리면 이전 analyzer.json 은 같은 폴더 history/<시각>.json 으로 남는다
+        before = self.s3.objects[m["bundle_key"]]
+        store.publish(d, "drama")
+        kept = [k for k in self.s3.objects if k.startswith("drama/100일의-거짓말/ep01/ep1/history/")]
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(Path(d / "analyzer.json").read_bytes(), self.s3.objects[m["bundle_key"]])
+        self.assertTrue(before == self.s3.objects[kept[0]] or json.loads(before) == json.loads(self.s3.objects[kept[0]]))
 
     def test_lol_key_and_unsorted(self):
         h = {"context": {"match": {"league": "LCK", "name": "Grand final: GEN vs HLE", "year": 2026, "set": 1}}}
-        self.assertEqual(genres.bundle_key("lol", h, "x"), "lol/lck/2026-grand-final-gen-vs-hle/set1/analyzer.json")
+        self.assertEqual(genres.bundle_key("lol", h, "x"), "lol/lck/2026-grand-final-gen-vs-hle/set1/x/analyzer.json")
+        # 같은 세트를 다른 영상(영어 해설)으로 돌려도 위치가 다르다
+        self.assertNotEqual(genres.bundle_key("lol", h, "final_en"), genres.bundle_key("lol", h, "final_ko"))
         self.assertEqual(genres.bundle_key("lol", {}, "game_1080"), "lol/_unsorted/game_1080/analyzer.json")
 
     def test_genres_file(self):

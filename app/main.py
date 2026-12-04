@@ -19,13 +19,14 @@ log = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """시작할 때 장르 정의를 MinIO config/genres.json 에 쓴다 (api 가 읽는다). 저장소가 꺼져 있어도 서버는 뜬다."""
+    """시작할 때 장르 정의를 MinIO config/genres.json 에 쓴다 (api 가 읽는다). 저장소가 꺼져 있어도 서버는 뜬다.
+    compose 는 MinIO 가 준비(healthcheck)된 뒤에 analyzer 를 띄운다 (12-04 코드 리뷰)."""
     from pipeline import store
 
     if store.enabled():
         try:
             store.publish_genres()
-        except Exception as e:  # noqa: BLE001 — 저장소가 늦게 뜨는 경우. 다음 분석이 끝날 때 다시 쓴다
+        except Exception as e:  # noqa: BLE001 — 저장소가 꺼진 경우. 분석 결과를 올릴 때(store.publish) 다시 쓴다
             log.warning("장르 정의를 MinIO 에 못 씀: %s", e)
     yield
 

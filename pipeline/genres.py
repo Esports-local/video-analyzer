@@ -189,10 +189,11 @@ def slug(value) -> str:
 
 def bundle_key(genre: str, header: dict, work_name: str) -> str:
     """최종 analyzer.json 의 MinIO 위치. 장르 정의 storage 모양에 analyzer.json header 값을 채운다.
-    header 에서 못 찾은 칸은 영상 이름(work_name)으로 채워 겹치지 않게 한다.
+    맨 끝 칸은 영상 이름: 같은 경기·세트나 회차를 다른 영상(해설 언어, 구간 분석)으로 돌려도 서로 덮지 않는다 (12-04 코드 리뷰).
+    header 에서 경기·작품 정보를 못 찾으면 <장르>/_unsorted/<영상 이름>/.
 
-    lol:   lol/<리그>/<연도-경기 이름>/set<세트>/analyzer.json   (op.gg 경기 정보, header.context.match)
-    drama: drama/<작품>/ep<회차 2자리>/analyzer.json            (header.show)
+    lol:   lol/<리그>/<연도-경기 이름>/set<세트>/<영상 이름>/analyzer.json   (op.gg 경기 정보, header.context.match)
+    drama: drama/<작품>/ep<회차 2자리>/<영상 이름>/analyzer.json            (header.show)
     """
     values: dict[str, str] = {}
     if genre == "lol":
@@ -208,4 +209,4 @@ def bundle_key(genre: str, header: dict, work_name: str) -> str:
     names = re.findall(r"{(\w+)}", pattern)
     if any(not values.get(n) for n in names):  # 경기·작품 정보가 없으면 영상 이름 한 칸
         return f"{genre}/_unsorted/{slug(work_name)}/analyzer.json"
-    return pattern.format(**values) + "/analyzer.json"
+    return f"{pattern.format(**values)}/{slug(work_name)}/analyzer.json"

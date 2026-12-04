@@ -7,7 +7,7 @@
         scene_index.json                 검색용 장면 목록 (있으면)
         faces/<F#>/<시각>.jpg            드라마 얼굴 썸네일
         manifest.json                    {genre, bundle_key, files, uploaded_at} — api 는 이것으로 analyzer.json 위치를 안다
-    lol/<리그>/<경기>/<세트>/analyzer.json · drama/<작품>/<회차>/analyzer.json   최종 analyzer.json 하나 (genres.bundle_key)
+    lol/<리그>/<경기>/<세트>/<영상>/analyzer.json · drama/<작품>/<회차>/<영상>/analyzer.json   최종 analyzer.json 하나 (genres.bundle_key), 다시 올리면 이전 것은 같은 폴더 history/<UTC 시각>.json
     shorts/<key>.mp4                숏폼 (api/shorts 워커가 올림)
     config/genres.json              장르 정의 (genres.export, 서버 시작할 때)
 
@@ -95,7 +95,8 @@ def raw_files(work_dir: Path, genre: str) -> list[Path]:
 def publish(work_dir: Path, genre: str) -> dict:
     """work_dir(outputs/<영상>)의 결과를 올린다: 중간 결과 → raw/<영상>/, analyzer.json → 장르별 위치, manifest.
 
-    다시 올리면 같은 키는 덮어쓴다. 얼굴 썸네일은 다시 분석하면 바뀌므로 raw/<영상>/faces/ 를 먼저 지운다.
+    다시 올리면 같은 키는 덮어쓴다. 단 최종 analyzer.json 은 덮기 전에 같은 폴더 history/<UTC 시각>.json 으로 복사해 남긴다
+    (12-04, api 는 늘 최신 analyzer.json 만 읽는다). 얼굴 썸네일은 다시 분석하면 바뀌므로 raw/<영상>/faces/ 를 먼저 지운다.
     돌려주는 값 = manifest {genre, work_name, bundle_key, raw_prefix, files, uploaded_at}.
     """
     work_dir = Path(work_dir)
@@ -105,6 +106,7 @@ def publish(work_dir: Path, genre: str) -> dict:
     key = genres.bundle_key(genre, data.get("header") or {}, work_name)
     prefix = raw_prefix(work_name)
     ensure_bucket()
+    publish_genres()  # 시작할 때 못 썼어도(저장소가 늦게 뜸) 분석이 끝날 때마다 다시 쓴다
     if (work_dir / "faces").is_dir():
         delete_prefix(prefix + "faces/")
     uploaded = []
@@ -113,6 +115,7 @@ def publish(work_dir: Path, genre: str) -> dict:
         put_file(path, prefix + rel)
         uploaded.append(rel)
     if data:
+        keep_previous(key)
         put_file(bundle_path, key)
     manifest = {"genre": genre, "work_name": work_name, "bundle_key": key if data else None, "raw_prefix": prefix,
                 "files": uploaded, "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -120,6 +123,21 @@ def publish(work_dir: Path, genre: str) -> dict:
     (work_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     log.info("MinIO 에 올림: %s (%d개) · %s", prefix, len(uploaded), key)
     return manifest
+
+
+def keep_previous(key: str) -> str | None:
+    """key 에 이미 파일이 있으면 같은 폴더 history/<UTC 시각>.json 으로 복사한다. 복사한 key (없었으면 None)."""
+    from botocore.exceptions import ClientError
+
+    c = client()
+    try:
+        c.head_object(Bucket=bucket(), Key=key)
+    except ClientError:
+        return None
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dest = f"{key.rsplit('/', 1)[0]}/history/{stamp}.json"
+    c.copy_object(Bucket=bucket(), Key=dest, CopySource={"Bucket": bucket(), "Key": key})
+    return dest
 
 
 def delete_prefix(prefix: str) -> None:
