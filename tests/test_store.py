@@ -35,6 +35,11 @@ class FakeS3:
             from botocore.exceptions import ClientError
             raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
 
+    def get_object(self, Bucket, Key):
+        self.head_object(Bucket, Key)
+        import io
+        return {"Body": io.BytesIO(self.objects[Key])}
+
     def copy_object(self, Bucket, Key, CopySource):
         self.objects[Key] = self.objects[CopySource["Key"]]
 
@@ -84,13 +89,34 @@ class StoreTest(unittest.TestCase):
         self.assertNotIn("raw/ep1/faces/F9/old.jpg", keys)
         self.assertNotIn("raw/ep1/analyzer.json", keys)   # analyzer.json 은 장르별 위치에만
         self.assertEqual(json.loads(self.s3.objects["raw/ep1/manifest.json"])["bundle_key"], m["bundle_key"])
-        # 다시 올리면 이전 analyzer.json 은 같은 폴더 history/<시각>.json 으로 남는다
-        before = self.s3.objects[m["bundle_key"]]
+        self.assertIsNone(m["review_key"])
+        history = lambda: sorted(k for k in self.s3.objects if k.startswith("drama/100일의-거짓말/ep01/ep1/history/"))  # noqa: E731
+        # 같은 내용을 다시 올리면 남길 것이 없다
         store.publish(d, "drama")
-        kept = [k for k in self.s3.objects if k.startswith("drama/100일의-거짓말/ep01/ep1/history/")]
-        self.assertEqual(len(kept), 1)
-        self.assertEqual(Path(d / "analyzer.json").read_bytes(), self.s3.objects[m["bundle_key"]])
-        self.assertTrue(before == self.s3.objects[kept[0]] or json.loads(before) == json.loads(self.s3.objects[kept[0]]))
+        self.assertEqual(history(), [])
+        # 내용이 바뀌면 이전 analyzer.json 은 history/analyzer-<시각>.json 으로 남는다
+        before = self.s3.objects[m["bundle_key"]]
+        (d / "analyzer.json").write_text(json.dumps({"header": {"show": {"name": "100일의 거짓말", "episode": 1}}, "v": 2}))
+        store.publish(d, "drama")
+        self.assertEqual(len(history()), 1)
+        self.assertTrue(history()[0].split("/history/")[1].startswith("analyzer-"))
+        self.assertEqual(self.s3.objects[history()[0]], before)
+
+    def test_review_goes_to_separate_file(self):
+        """사람 수정(cut_fixes · speaker_labels)이 들어간 분석은 analyzer_review.json 에만, 원본 analyzer.json 은 그대로 (12-04)."""
+        d = write(Path(self.tmp.name), "ep2", {"analyzer.json": {"header": {"show": {"name": "작품", "episode": 2}}, "v": "원본"}, "work/job.json": {"genre": "drama", "context": {}}})
+        first = store.publish(d, "drama")
+        original = self.s3.objects[first["bundle_key"]]
+        (d / "work" / "job.json").write_text(json.dumps({"genre": "drama", "context": {"speaker_labels": [{"start_sec": 1, "end_sec": 2, "speaker": "char-1"}]}}))
+        (d / "analyzer.json").write_text(json.dumps({"header": {"show": {"name": "작품", "episode": 2}}, "v": "수정본"}))
+        m = store.publish(d, "drama")
+        self.assertEqual(m["review_key"], "drama/작품/ep02/ep2/analyzer_review.json")
+        self.assertEqual(self.s3.objects[m["bundle_key"]], original)  # 원본은 안 건드림
+        self.assertEqual(json.loads(self.s3.objects[m["review_key"]])["v"], "수정본")
+        # 사람 수정 없이 다시 돌리면 원본 쪽만 바뀌고 수정본 위치는 manifest 에 남는다
+        (d / "work" / "job.json").write_text(json.dumps({"genre": "drama", "context": {"cut_fixes": None, "speaker_labels": []}}))
+        m = store.publish(d, "drama")
+        self.assertEqual(m["review_key"], "drama/작품/ep02/ep2/analyzer_review.json")
 
     def test_lol_key_and_unsorted(self):
         h = {"context": {"match": {"league": "LCK", "name": "Grand final: GEN vs HLE", "year": 2026, "set": 1}}}

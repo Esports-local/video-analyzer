@@ -10,7 +10,8 @@ LoL 중계와 드라마에서 볼 장면을 골라 숏폼을 만드는 프로젝
 raw/<영상>/            중간 결과를 파일마다 (work/*.json, job.log, show·faces·cuts·highlights·run.json, scene_index.json, faces/F1/12.3.jpg, manifest.json)
 lol/<리그>/<경기>/<세트>/<영상>/analyzer.json  예) lol/lck/2026-grand-final-gen-vs-hle/set1/lck_final_1080/analyzer.json
 drama/<작품>/<회차>/<영상>/analyzer.json      예) drama/100일의-거짓말/ep01/100days_lie_ep1_1080/analyzer.json
-  같은 폴더 history/<UTC 시각>.json         다시 올리기 전 analyzer.json (덮기 전에 복사, api 는 최신만 읽음)
+  같은 폴더 analyzer_review.json            사람 수정(고친 컷 · 정한 말한 사람)을 넣어 분석한 수정본. 원본 analyzer.json 은 안 건드림, api 는 있으면 이것을 읽음
+  같은 폴더 history/<파일>-<UTC 시각>.json  다시 올리기 전 내용 (내용이 바뀔 때만 복사)
 shorts/<key>.mp4       숏폼
 config/genres.json     장르 정의 (pipeline/genres.py export)
 ```

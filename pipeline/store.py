@@ -6,8 +6,11 @@
         <옆 파일>.json                   드라마 show · faces · cuts · highlights · run (장르 정의 side_files)
         scene_index.json                 검색용 장면 목록 (있으면)
         faces/<F#>/<시각>.jpg            드라마 얼굴 썸네일
-        manifest.json                    {genre, bundle_key, files, uploaded_at} — api 는 이것으로 analyzer.json 위치를 안다
-    lol/<리그>/<경기>/<세트>/<영상>/analyzer.json · drama/<작품>/<회차>/<영상>/analyzer.json   최종 analyzer.json 하나 (genres.bundle_key), 다시 올리면 이전 것은 같은 폴더 history/<UTC 시각>.json
+        manifest.json                    {genre, bundle_key, review_key, files, uploaded_at} — api 는 이것으로 결과 위치를 안다
+    lol/<리그>/<경기>/<세트>/<영상>/ · drama/<작품>/<회차>/<영상>/   (genres.bundle_key 의 폴더)
+        analyzer.json                    원본: 사람 수정 없이 분석한 결과
+        analyzer_review.json             수정본: 사람 수정(context 의 cut_fixes · speaker_labels)을 넣어 분석한 결과. api 는 있으면 이것을 읽는다
+        history/<파일 이름>-<UTC 시각>.json   다시 올리기 전 내용 (내용이 바뀔 때만 복사, 덮어써도 사라지지 않음)
     shorts/<key>.mp4                숏폼 (api/shorts 워커가 올림)
     config/genres.json              장르 정의 (genres.export, 서버 시작할 때)
 
@@ -95,15 +98,18 @@ def raw_files(work_dir: Path, genre: str) -> list[Path]:
 def publish(work_dir: Path, genre: str) -> dict:
     """work_dir(outputs/<영상>)의 결과를 올린다: 중간 결과 → raw/<영상>/, analyzer.json → 장르별 위치, manifest.
 
-    다시 올리면 같은 키는 덮어쓴다. 단 최종 analyzer.json 은 덮기 전에 같은 폴더 history/<UTC 시각>.json 으로 복사해 남긴다
-    (12-04, api 는 늘 최신 analyzer.json 만 읽는다). 얼굴 썸네일은 다시 분석하면 바뀌므로 raw/<영상>/faces/ 를 먼저 지운다.
-    돌려주는 값 = manifest {genre, work_name, bundle_key, raw_prefix, files, uploaded_at}.
+    사람 수정이 들어간 분석(work/job.json context 의 cut_fixes · speaker_labels)은 analyzer_review.json 에, 아니면 analyzer.json 에
+    쓴다: 원본은 사람 수정으로 덮이지 않는다 (12-04). 같은 파일을 다시 쓰면 이전 내용은 history/ 로 복사해 남긴다.
+    얼굴 썸네일은 다시 분석하면 바뀌므로 raw/<영상>/faces/ 를 먼저 지운다.
+    돌려주는 값 = manifest {genre, work_name, bundle_key, review_key, raw_prefix, files, uploaded_at}.
     """
     work_dir = Path(work_dir)
     work_name = work_dir.name
     bundle_path = work_dir / "analyzer.json"
     data = json.loads(bundle_path.read_text(encoding="utf-8")) if bundle_path.exists() else {}
     key = genres.bundle_key(genre, data.get("header") or {}, work_name)
+    review_key = key.rsplit("/", 1)[0] + "/" + REVIEW_NAME
+    target = review_key if reviewed(work_dir) else key
     prefix = raw_prefix(work_name)
     ensure_bucket()
     publish_genres()  # 시작할 때 못 썼어도(저장소가 늦게 뜸) 분석이 끝날 때마다 다시 쓴다
@@ -115,27 +121,52 @@ def publish(work_dir: Path, genre: str) -> dict:
         put_file(path, prefix + rel)
         uploaded.append(rel)
     if data:
-        keep_previous(key)
-        put_file(bundle_path, key)
-    manifest = {"genre": genre, "work_name": work_name, "bundle_key": key if data else None, "raw_prefix": prefix,
+        keep_previous(target, bundle_path.read_bytes())
+        put_file(bundle_path, target)
+    manifest = {"genre": genre, "work_name": work_name, "bundle_key": key if exists(key) else None,
+                "review_key": review_key if exists(review_key) else None, "raw_prefix": prefix,
                 "files": uploaded, "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     put_json(manifest, prefix + "manifest.json")
     (work_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    log.info("MinIO 에 올림: %s (%d개) · %s", prefix, len(uploaded), key)
+    log.info("MinIO 에 올림: %s (%d개) · %s", prefix, len(uploaded), target if data else "-")
     return manifest
 
 
-def keep_previous(key: str) -> str | None:
-    """key 에 이미 파일이 있으면 같은 폴더 history/<UTC 시각>.json 으로 복사한다. 복사한 key (없었으면 None)."""
+REVIEW_NAME = "analyzer_review.json"
+
+
+def reviewed(work_dir: Path) -> bool:
+    """이번 분석에 사람 수정(고친 컷 cut_fixes · 정한 말한 사람 speaker_labels)이 들어갔는지. work/job.json context 로 본다."""
+    path = Path(work_dir) / "work" / "job.json"
+    ctx = (json.loads(path.read_text(encoding="utf-8")).get("context") or {}) if path.exists() else {}
+    return bool(ctx.get("cut_fixes") or ctx.get("speaker_labels"))
+
+
+def exists(key: str) -> bool:
+    from botocore.exceptions import ClientError
+
+    try:
+        client().head_object(Bucket=bucket(), Key=key)
+    except ClientError:
+        return False
+    return True
+
+
+def keep_previous(key: str, new: bytes | None = None) -> str | None:
+    """key 에 이미 파일이 있고 내용이 new 와 다르면 같은 폴더 history/<파일 이름>-<UTC 시각>.json 으로 복사한다.
+    복사한 key (없었거나 내용이 같으면 None). 시각은 마이크로초까지 (같은 초에 두 번 올려도 겹치지 않게)."""
     from botocore.exceptions import ClientError
 
     c = client()
     try:
-        c.head_object(Bucket=bucket(), Key=key)
+        old = c.get_object(Bucket=bucket(), Key=key)["Body"].read()
     except ClientError:
         return None
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    dest = f"{key.rsplit('/', 1)[0]}/history/{stamp}.json"
+    if new is not None and old == new:
+        return None
+    folder, name = key.rsplit("/", 1)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    dest = f"{folder}/history/{name.removesuffix('.json')}-{stamp}.json"
     c.copy_object(Bucket=bucket(), Key=dest, CopySource={"Bucket": bucket(), "Key": key})
     return dest
 
