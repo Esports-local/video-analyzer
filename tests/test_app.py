@@ -1,6 +1,7 @@
 """HTTP 서버 스모크 테스트. 분석 단계는 돌리지 않는다 (CI 에 torch 등을 설치하지 않음)."""
 
 import unittest
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -26,6 +27,18 @@ class AppTest(unittest.TestCase):
         self.assertEqual([f["name"] for f in g["drama"]["form"]["fields"]], ["tmdb_query", "episode"])
         self.assertEqual((g["lol"]["apply_stages"], g["drama"]["apply_stages"]), (["context", "shorts"], ["vlm", "highlights"]))
         self.assertEqual((body["default"], body["default_upload"]), ("lol", "drama"))
+
+    def test_job_exit_reason(self):
+        """신호로 죽은 작업은 로그 끝 대신 그 사실을 (SIGKILL = 대개 메모리 부족, 12-04)."""
+        import signal
+        from types import SimpleNamespace
+        from api.jobs import views as jv
+
+        job = SimpleNamespace(current_stage="voice", log_path=Path("/nonexistent/job.log"))
+        self.assertIn("메모리 부족", jv._exit_reason(job, -signal.SIGKILL))
+        self.assertIn("voice 단계", jv._exit_reason(job, -signal.SIGKILL))
+        self.assertIn("SIGSEGV", jv._exit_reason(job, -signal.SIGSEGV))
+        self.assertEqual(jv._exit_reason(job, 1), "종료 코드 1 (voice 단계)")
 
     def test_health(self):
         res = self.client.get("/health")

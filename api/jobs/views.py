@@ -152,6 +152,18 @@ def _log_tail(job: Job, lines: int = 5) -> str:
     return "\n".join(text.strip().splitlines()[-lines:])
 
 
+def _exit_reason(job: Job, code: int) -> str:
+    """실패 이유. 신호로 죽었으면(로그를 남길 틈이 없음) 그 사실을, 아니면 로그 끝의 에러.
+    SIGKILL 은 대개 메모리 부족(도커 OOM killer)이다 (12-04: 로컬 메모리 한계, 알림으로 알린다)."""
+    stage = f" ({job.current_stage} 단계)" if job.current_stage else ""
+    if code < 0:
+        sig = -code
+        if sig == signal.SIGKILL:
+            return f"메모리 부족으로 강제 종료된 것 같습니다{stage}. 도커 메모리를 늘리거나 구간을 나눠 돌리세요 (SIGKILL)"
+        return f"신호 {signal.Signals(sig).name} 로 종료{stage}"
+    return _log_tail(job) or f"종료 코드 {code}{stage}"
+
+
 def _state(job: Job) -> JobState:
     """작업 상태. _lock 안에서 부른다."""
     code = job.proc.poll()
@@ -160,7 +172,8 @@ def _state(job: Job) -> JobState:
         if code is not None:
             job.ended = time.monotonic()
             if code != 0 and not job.cancelled:
-                job.error = _log_tail(job) or f"종료 코드 {code}"
+                job.error = _exit_reason(job, code)
+                log.error("분석 작업 실패 %s (%s): %s", job.spec.job_id, Path(job.spec.video).stem, job.error)
     if code is None:
         status = "running"
     elif job.cancelled:

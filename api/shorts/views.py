@@ -93,7 +93,11 @@ def _from_disk(spec: ShortCreate) -> Short | None:
     meta_path = out.with_suffix(".json")
     if out.exists() and meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        meta = _publish(out, spec.key, meta)  # api 가 숏폼을 지웠다가 다시 만들 수 있어 저장소에 다시 올린다
+        try:
+            meta = _publish(out, spec.key, meta)  # api 가 숏폼을 지웠다가 다시 만들 수 있어 저장소에 다시 올린다
+        except Exception as e:  # 저장소가 잠깐 끊김: 500 대신 실패로 알린다 (같은 요청을 다시 보내면 다시 올린다, 12-04 코드 리뷰)
+            log.exception("숏폼 %s 저장소에 못 올림", spec.key)
+            return Short(spec=spec, status="failed", error=f"저장소(MinIO)에 올리지 못했습니다: {e}")
         return Short(spec=spec, status="succeeded", meta=meta)
     return None
 

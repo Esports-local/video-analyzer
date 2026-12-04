@@ -159,6 +159,7 @@ def run_pipeline(
     _save_job(work_dir, genre, context)
     params = genres.stage_params(genre, context, params)
     results: dict[str, Path | None] = {}
+    failed, name = False, None
     try:
         for name in selected:
             if name not in IMPLEMENTED:
@@ -175,14 +176,24 @@ def run_pipeline(
             peak_mb = _peak_rss_mb()
             log.info("[%s] 완료 %.1f초, 최대 메모리 %.0fMB → %s", name, elapsed, peak_mb, results[name])
             _append_run_log(work_dir, name, elapsed, peak_mb)
+    except BaseException:
+        failed = True
+        log.exception("[%s] 실패", name)  # 실패 이유를 job.log 에 먼저 남긴다 (아래 묶기·올리기가 또 실패해도 가려지지 않게)
+        raise
     finally:  # 중간 단계가 실패해도 앞에서 끝난 단계는 analyzer.json 에 넣고 MinIO 에 올린다 (api 는 MinIO 에서 읽음)
-        log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, genre))
-        from pipeline import store
+        try:
+            log.info("단계 결과 묶음 (시간순 트리) → %s", write_bundle(work_dir, genre))
+            from pipeline import store
 
-        if store.enabled():
-            store.publish(work_dir, genre)  # 못 올리면 작업이 실패로 끝난다 (api 가 읽을 결과가 없으므로)
-        else:
-            log.warning("S3_ENDPOINT_URL 이 없어 MinIO 에 올리지 않음 (로컬 outputs 에만)")
+            if store.enabled():
+                store.publish(work_dir, genre)  # 못 올리면 작업이 실패로 끝난다 (api 가 읽을 결과가 없으므로)
+            else:
+                log.warning("S3_ENDPOINT_URL 이 없어 MinIO 에 올리지 않음 (로컬 outputs 에만)")
+        except Exception:
+            if not failed:
+                raise
+            # 단계가 이미 실패했으면 그 이유가 작업의 실패 이유다. 묶기·올리기 실패는 기록만 (12-04 코드 리뷰)
+            log.exception("단계 실패 뒤 결과 묶기·올리기도 실패")
     return results
 
 
